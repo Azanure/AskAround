@@ -1,0 +1,75 @@
+modules:
+  rovo:agent:
+    - key: askaround-agent
+      name: AskAround
+      description: >
+        Finds answers in Confluence and Jira. When nobody wrote the answer down,
+        it finds the person most likely to know and prepares the questions to ask them.
+      prompt: resource:agent-resource;agent-prompt.txt
+      conversationStarters:
+        - Find an answer for me
+        - Who knows about this topic?
+        - Nobody documented this. Who should I ask?
+      actions:
+        - search-knowledge
+        - find-experts
+
+  action:
+    - key: search-knowledge
+      name: Search knowledge
+      function: searchKnowledge
+      actionVerb: GET
+      description: >
+        Searches Confluence pages and Jira work items for existing information on a topic.
+        Always use this first, before saying that something is not documented.
+      inputs:
+        keywords:
+          title: Keywords
+          type: string
+          required: true
+          description: >
+            2 to 5 important words from the question, separated by spaces.
+            Leave out filler words such as how, what, the, our.
+    - key: find-experts
+      name: Find experts
+      function: findExperts
+      actionVerb: GET
+      description: >
+        Ranks the people most likely to know about a topic, based on the Confluence pages
+        they wrote or edited and the Jira work items they were assigned.
+        Returns the evidence for each person.
+      inputs:
+        keywords:
+          title: Keywords
+          type: string
+          required: true
+          description: >
+            2 to 5 important words describing the topic, separated by spaces.
+            Leave out filler words such as how, what, the, our.
+
+  function:
+    - key: searchKnowledge
+      handler: index.searchKnowledge
+    - key: findExperts
+      handler: index.findExperts
+
+resources:
+  - key: agent-resource
+    path: resources/agent
+
+permissions:
+  scopes:
+    - search:confluence
+    - read:jira-work
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  compatibility:
+    confluence:
+      required: true
+    jira:
+      required: false
+  id: ari:cloud:ecosystem::app/2582a3fe-7fcb-4155-ba51-c07a6eade886

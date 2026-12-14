@@ -1,0 +1,13 @@
+{
+  "name": "askaround",
+  "version": "0.1.0",
+  "description": "Rovo agent that finds the right expert when an answer is not documented",
+  "main": "src/index.js",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.0"
+  }
+}

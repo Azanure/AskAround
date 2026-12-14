@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { rankExperts } from '../src/experts.js';
+
+const ana = { accountId: 'ana-id', name: 'Ana' };
+const ben = { accountId: 'ben-id', name: 'Ben' };
+const asker = { accountId: 'asker-id', name: 'Asker' };
+
+function createPage(details) {
+  return {
+    title: 'VPN setup',
+    url: '/vpn-setup',
+    createdBy: null,
+    updatedBy: null,
+    contributors: [],
+    ...details,
+  };
+}
+
+function createIssue(details) {
+  return {
+    title: 'IT-1: Renew certificate',
+    url: '/browse/IT-1',
+    isDone: false,
+    assignee: null,
+    ...details,
+  };
+}
+
+test('ranks the person with the most points first', () => {
+  const pages = [createPage({ createdBy: ana, updatedBy: ben })];
+  const issues = [createIssue({ assignee: ana, isDone: true })];
+
+  const experts = rankExperts(pages, issues, asker.accountId);
+
+  assert.equal(experts.length, 2);
+  assert.equal(experts[0].name, 'Ana');
+  assert.equal(experts[0].score, 6);
+  assert.equal(experts[0].evidence.length, 2);
+  assert.equal(experts[1].name, 'Ben');
+  assert.equal(experts[1].score, 2);
+});
+
+test('counts a person only once per page', () => {
+  const pages = [createPage({ createdBy: ana, updatedBy: ana, contributors: [ana] })];
+
+  const experts = rankExperts(pages, [], asker.accountId);
+
+  assert.equal(experts.length, 1);
+  assert.equal(experts[0].score, 3);
+});
+
+test('leaves out the person asking', () => {
+  const pages = [createPage({ createdBy: asker })];
+
+  const experts = rankExperts(pages, [], asker.accountId);
+
+  assert.deepEqual(experts, []);
+});
+
+test('ignores work items without an assignee', () => {
+  const experts = rankExperts([], [createIssue()], asker.accountId);
+
+  assert.deepEqual(experts, []);
+});
