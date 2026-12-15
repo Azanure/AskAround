@@ -3,6 +3,9 @@ import { readJson, toPerson } from './atlassian.js';
 
 const MAX_RESULTS = 25;
 
+// Label added to every work item that AskAround creates to ask an expert.
+export const QUESTION_LABEL = 'askaround';
+
 // Search results don't include the site address, which is needed to build links.
 export async function getSiteUrl() {
   const response = await api.asUser().requestJira(route`/rest/api/3/serverInfo`);
@@ -19,6 +22,7 @@ function toIssue(result, siteUrl) {
     url: `${siteUrl}/browse/${result.key}`,
     status: fields.status?.name,
     isDone: fields.status?.statusCategory?.key === 'done',
+    isAskAroundQuestion: (fields.labels ?? []).includes(QUESTION_LABEL),
     assignee: toPerson(fields.assignee),
     updatedAt: fields.updated,
   };
@@ -35,7 +39,7 @@ export async function searchJira(keyword) {
     body: JSON.stringify({
       jql: `text ~ "${keyword}" ORDER BY updated DESC`,
       maxResults: MAX_RESULTS,
-      fields: ['summary', 'status', 'assignee', 'updated'],
+      fields: ['summary', 'status', 'assignee', 'updated', 'labels'],
     }),
   });
 

@@ -84,6 +84,18 @@ test('leaves out the person asking', () => {
   assert.deepEqual(experts, []);
 });
 
+test('ignores open AskAround questions, but counts answered ones', () => {
+  const issues = [
+    createIssue({ url: '/browse/ASK-1', assignee: ana, isAskAroundQuestion: true }),
+    createIssue({ url: '/browse/ASK-2', assignee: ben, isAskAroundQuestion: true, isDone: true }),
+  ];
+
+  const experts = rankExperts([], issues, asker.accountId);
+
+  assert.equal(experts.length, 1);
+  assert.equal(experts[0].name, 'Ben');
+});
+
 test('ignores work items without an assignee', () => {
   const experts = rankExperts([], [createIssue()], asker.accountId);
 

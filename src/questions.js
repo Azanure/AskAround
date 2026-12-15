@@ -1,6 +1,6 @@
 import api, { route } from '@forge/api';
 import { buildQuestionDescription } from './description.js';
-import { getSiteUrl } from './jira.js';
+import { getSiteUrl, QUESTION_LABEL } from './jira.js';
 
 // The Jira project that receives the questions. It can be changed per
 // environment with: forge variables set QUESTIONS_PROJECT_KEY <key>
@@ -37,7 +37,7 @@ export async function createQuestionTicket(expertAccountId, brief) {
         summary: toSummary(brief.question),
         description: buildQuestionDescription(brief),
         assignee: { accountId: expertAccountId },
-        labels: ['askaround'],
+        labels: [QUESTION_LABEL],
       },
     }),
   });

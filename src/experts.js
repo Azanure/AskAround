@@ -56,6 +56,12 @@ function getIssueConnections(issue) {
     return [];
   }
 
+  // Being asked a question through AskAround doesn't show that someone knows
+  // the answer. It only counts once they have answered it.
+  if (issue.isAskAroundQuestion && !issue.isDone) {
+    return [];
+  }
+
   if (issue.isDone) {
     return [
       {
