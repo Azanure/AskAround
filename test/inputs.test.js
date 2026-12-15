@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toText } from '../src/index.js';
+import { toText } from '../src/inputs.js';
 
 test('keeps text as it is, without surrounding spaces', () => {
   assert.equal(toText('  Urgent, needed by tomorrow  '), 'Urgent, needed by tomorrow');

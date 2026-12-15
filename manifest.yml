@@ -90,6 +90,17 @@ modules:
           required: false
           description: Links to the pages and work items already found, separated by spaces.
 
+  jira:issuePanel:
+    - key: answer-panel
+      title: AskAround answer
+      icon: resource:icons;answer.svg
+      resource: answer-panel-ui
+      render: native
+      resolver:
+        function: answerPanel
+      displayConditions:
+        jiraExpression: issue.labels.includes('askaround')
+
   function:
     - key: searchKnowledge
       handler: index.searchKnowledge
@@ -97,10 +108,16 @@ modules:
       handler: index.findExperts
     - key: sendQuestion
       handler: index.sendQuestion
+    - key: answerPanel
+      handler: index.answerPanel
 
 resources:
   - key: agent-resource
     path: resources/agent
+  - key: answer-panel-ui
+    path: src/panel/index.jsx
+  - key: icons
+    path: resources/icons
 
 permissions:
   scopes:
