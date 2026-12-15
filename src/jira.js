@@ -4,7 +4,7 @@ import { readJson, toPerson } from './atlassian.js';
 const MAX_RESULTS = 25;
 
 // Search results don't include the site address, which is needed to build links.
-async function getSiteUrl() {
+export async function getSiteUrl() {
   const response = await api.asUser().requestJira(route`/rest/api/3/serverInfo`);
   const serverInfo = await readJson(response, 'Jira');
 

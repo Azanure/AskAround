@@ -13,6 +13,7 @@ modules:
       actions:
         - search-knowledge
         - find-experts
+        - send-question
 
   action:
     - key: search-knowledge
@@ -50,12 +51,52 @@ modules:
             Leave out filler words such as how, what, the, our.
             Use the words from the question. Do not add broader terms, such as
             network for a question about VPN.
+    - key: send-question
+      name: Send question to expert
+      function: sendQuestion
+      actionVerb: CREATE
+      description: >
+        Sends the brief to the chosen expert by creating a Jira work item assigned to them.
+        Only use it after the user has read the brief and confirmed that it should be sent.
+      inputs:
+        expertAccountId:
+          title: Expert account ID
+          type: string
+          required: true
+          description: The accountId of the chosen expert, exactly as returned by find-experts.
+        question:
+          title: Question
+          type: string
+          required: true
+          description: The user's original question, in one or two sentences.
+        situation:
+          title: Situation
+          type: string
+          required: false
+          description: What the user is working on, why it matters and how urgent it is.
+        alreadyKnown:
+          title: Already known
+          type: string
+          required: false
+          description: A short summary of what the search already found.
+        questions:
+          title: Precise questions
+          type: string
+          required: true
+          description: 2 or 3 precise questions for the expert, one per line.
+        sources:
+          title: Links
+          type: string
+          required: false
+          description: Links to the pages and work items already found, separated by spaces.
 
   function:
     - key: searchKnowledge
       handler: index.searchKnowledge
     - key: findExperts
       handler: index.findExperts
+    - key: sendQuestion
+      handler: index.sendQuestion
 
 resources:
   - key: agent-resource
@@ -65,6 +106,7 @@ permissions:
   scopes:
     - search:confluence
     - read:jira-work
+    - write:jira-work
 
 app:
   runtime:

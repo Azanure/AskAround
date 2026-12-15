@@ -1,4 +1,6 @@
+import { toLinks, toListItems } from './description.js';
 import { rankExperts } from './experts.js';
+import { createQuestionTicket } from './questions.js';
 import { search } from './search.js';
 
 const MAX_RESULTS_PER_PRODUCT = 8;
@@ -43,4 +45,59 @@ export async function findExperts(payload, context) {
     experts,
     warnings: results.warnings,
   };
+}
+
+// Action inputs are declared as text, but the agent sometimes sends a list.
+// Anything that is neither text nor a list is ignored.
+export function toText(value) {
+  if (typeof value === 'string') {
+    return value.trim();
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(toText).join('\n');
+  }
+
+  return '';
+}
+
+// Action "send-question": creates a Jira work item that asks the expert the questions.
+// If it fails, the agent is told why, so it never claims the question was sent.
+export async function sendQuestion(payload) {
+  const expertAccountId = toText(payload.expertAccountId);
+  const question = toText(payload.question);
+  const questions = toListItems(toText(payload.questions));
+
+  if (!expertAccountId || !question || questions.length === 0) {
+    return {
+      sent: false,
+      reason: 'The expert, the question and at least one precise question are required.',
+    };
+  }
+
+  const brief = {
+    question,
+    // Not called "context", because Forge uses that name for its own data.
+    situation: toText(payload.situation),
+    alreadyKnown: toText(payload.alreadyKnown),
+    questions,
+    sources: toLinks(toText(payload.sources)),
+  };
+
+  try {
+    const ticket = await createQuestionTicket(expertAccountId, brief);
+
+    return {
+      sent: true,
+      ticketKey: ticket.key,
+      ticketUrl: ticket.url,
+    };
+  } catch (error) {
+    console.error('Sending the question failed:', error);
+
+    return {
+      sent: false,
+      reason: `${error.name}: ${error.message}`,
+    };
+  }
 }
