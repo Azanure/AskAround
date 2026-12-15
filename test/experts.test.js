@@ -10,6 +10,7 @@ function createPage(details) {
   return {
     title: 'VPN setup',
     url: '/vpn-setup',
+    relevance: 1,
     createdBy: null,
     updatedBy: null,
     contributors: [],
@@ -21,6 +22,7 @@ function createIssue(details) {
   return {
     title: 'IT-1: Renew certificate',
     url: '/browse/IT-1',
+    relevance: 1,
     isDone: false,
     assignee: null,
     ...details,
@@ -29,16 +31,40 @@ function createIssue(details) {
 
 test('ranks the person with the most points first', () => {
   const pages = [createPage({ createdBy: ana, updatedBy: ben })];
-  const issues = [createIssue({ assignee: ana, isDone: true })];
+  const issues = [createIssue({ assignee: ben, isDone: true })];
 
   const experts = rankExperts(pages, issues, asker.accountId);
 
   assert.equal(experts.length, 2);
-  assert.equal(experts[0].name, 'Ana');
-  assert.equal(experts[0].score, 6);
+  assert.equal(experts[0].name, 'Ben');
+  assert.equal(experts[0].score, 5);
   assert.equal(experts[0].evidence.length, 2);
-  assert.equal(experts[1].name, 'Ben');
-  assert.equal(experts[1].score, 2);
+  assert.equal(experts[1].name, 'Ana');
+  assert.equal(experts[1].score, 3);
+});
+
+test('ignores results that are much less relevant than the best one', () => {
+  const pages = [createPage({ relevance: 3, createdBy: ana })];
+  const issues = [
+    createIssue({ relevance: 1, assignee: ben, isDone: true }),
+    createIssue({ relevance: 1, assignee: ben, isDone: true }),
+    createIssue({ relevance: 1, assignee: ben, isDone: true }),
+    createIssue({ relevance: 1, assignee: ben, isDone: true }),
+  ];
+
+  const experts = rankExperts(pages, issues, asker.accountId);
+
+  assert.equal(experts.length, 1);
+  assert.equal(experts[0].name, 'Ana');
+});
+
+test('leaves out people with much weaker evidence than the best one', () => {
+  const pages = [createPage({ createdBy: ana, contributors: [ben] })];
+
+  const experts = rankExperts(pages, [], asker.accountId);
+
+  assert.equal(experts.length, 1);
+  assert.equal(experts[0].name, 'Ana');
 });
 
 test('counts a person only once per page', () => {

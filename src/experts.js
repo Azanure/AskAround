@@ -1,8 +1,12 @@
 const MAX_EXPERTS = 3;
 const MAX_EVIDENCE_PER_EXPERT = 4;
 
-// Points a person earns for each page or work item related to the topic.
-const POINTS = {
+// Results and people scoring below half of the best one are left out.
+// One good suggestion is better than one good and two poor ones.
+const MINIMUM_SHARE_OF_BEST = 0.5;
+
+// How strongly each kind of involvement suggests that a person knows the topic.
+const INVOLVEMENT_POINTS = {
   wrotePage: 3,
   updatedPage: 2,
   contributedToPage: 1,
@@ -14,14 +18,22 @@ const POINTS = {
 // strongest connection: author first, then last editor, then contributor.
 function getPageConnections(page) {
   const candidates = [
-    { person: page.createdBy, points: POINTS.wrotePage, reason: 'Wrote the page' },
-    { person: page.updatedBy, points: POINTS.updatedPage, reason: 'Last updated the page' },
+    {
+      person: page.createdBy,
+      points: INVOLVEMENT_POINTS.wrotePage,
+      reason: 'Wrote the page',
+    },
+    {
+      person: page.updatedBy,
+      points: INVOLVEMENT_POINTS.updatedPage,
+      reason: 'Last updated the page',
+    },
   ];
 
   for (const contributor of page.contributors) {
     candidates.push({
       person: contributor,
-      points: POINTS.contributedToPage,
+      points: INVOLVEMENT_POINTS.contributedToPage,
       reason: 'Contributed to the page',
     });
   }
@@ -48,7 +60,7 @@ function getIssueConnections(issue) {
     return [
       {
         person: issue.assignee,
-        points: POINTS.completedIssue,
+        points: INVOLVEMENT_POINTS.completedIssue,
         reason: 'Completed the work item',
         source: issue,
       },
@@ -58,15 +70,27 @@ function getIssueConnections(issue) {
   return [
     {
       person: issue.assignee,
-      points: POINTS.assignedIssue,
+      points: INVOLVEMENT_POINTS.assignedIssue,
       reason: 'Is assigned to the work item',
       source: issue,
     },
   ];
 }
 
+function getScore(connection) {
+  return connection.points * connection.source.relevance;
+}
+
+// Removes the items whose score is too far below the highest score.
+function keepStrongest(items, getItemScore) {
+  const bestScore = Math.max(0, ...items.map(getItemScore));
+  const minimumScore = bestScore * MINIMUM_SHARE_OF_BEST;
+
+  return items.filter((item) => getItemScore(item) >= minimumScore);
+}
+
 function toExpert(candidate) {
-  const strongestFirst = candidate.connections.sort((a, b) => b.points - a.points);
+  const strongestFirst = candidate.connections.sort((a, b) => getScore(b) - getScore(a));
 
   const evidence = strongestFirst
     .slice(0, MAX_EVIDENCE_PER_EXPERT)
@@ -84,33 +108,34 @@ function toExpert(candidate) {
   };
 }
 
-// Returns the people with the most points, along with the evidence for each.
+// Returns the people most likely to know the topic, with the evidence for each.
 // The person asking is left out.
 export function rankExperts(pages, issues, askerId) {
   const connections = [
     ...pages.flatMap(getPageConnections),
     ...issues.flatMap(getIssueConnections),
-  ];
+  ].filter((connection) => connection.person.accountId !== askerId);
+
+  const relevantConnections = keepStrongest(
+    connections,
+    (connection) => connection.source.relevance,
+  );
 
   const candidates = new Map();
 
-  for (const connection of connections) {
+  for (const connection of relevantConnections) {
     const person = connection.person;
-
-    if (person.accountId === askerId) {
-      continue;
-    }
 
     if (!candidates.has(person.accountId)) {
       candidates.set(person.accountId, { person, score: 0, connections: [] });
     }
 
     const candidate = candidates.get(person.accountId);
-    candidate.score += connection.points;
+    candidate.score += getScore(connection);
     candidate.connections.push(connection);
   }
 
-  return [...candidates.values()]
+  return keepStrongest([...candidates.values()], (candidate) => candidate.score)
     .sort((a, b) => b.score - a.score)
     .slice(0, MAX_EXPERTS)
     .map(toExpert);

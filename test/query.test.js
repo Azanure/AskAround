@@ -1,25 +1,25 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buildTextFilter, extractWords } from '../src/query.js';
+import { extractKeywords } from '../src/query.js';
 
 test('removes quotes and symbols that could change the query', () => {
-  const words = extractWords('billing" OR space = "HR');
+  const keywords = extractKeywords('billing" OR space = "HR');
 
-  assert.deepEqual(words, ['billing', 'or', 'space', 'hr']);
+  assert.deepEqual(keywords, ['billing', 'or', 'space', 'hr']);
 });
 
 test('keeps accented letters and removes duplicates', () => {
-  const words = extractWords('Équipe équipe paiement');
+  const keywords = extractKeywords('Équipe équipe paiement');
 
-  assert.deepEqual(words, ['équipe', 'paiement']);
+  assert.deepEqual(keywords, ['équipe', 'paiement']);
 });
 
-test('returns no words when the text is missing', () => {
-  assert.deepEqual(extractWords(undefined), []);
+test('returns no keywords when the text is missing', () => {
+  assert.deepEqual(extractKeywords(undefined), []);
 });
 
-test('builds a filter that requires every word', () => {
-  const filter = buildTextFilter(['vpn', 'certificate'], 'AND');
+test('keeps at most six keywords', () => {
+  const keywords = extractKeywords('one two three four five six seven');
 
-  assert.equal(filter, '(text ~ "vpn" AND text ~ "certificate")');
+  assert.equal(keywords.length, 6);
 });

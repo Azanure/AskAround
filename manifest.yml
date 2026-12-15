@@ -30,6 +30,8 @@ modules:
           description: >
             2 to 5 important words from the question, separated by spaces.
             Leave out filler words such as how, what, the, our.
+            Use the words from the question. Do not add broader terms, such as
+            network for a question about VPN.
     - key: find-experts
       name: Find experts
       function: findExperts
@@ -46,6 +48,8 @@ modules:
           description: >
             2 to 5 important words describing the topic, separated by spaces.
             Leave out filler words such as how, what, the, our.
+            Use the words from the question. Do not add broader terms, such as
+            network for a question about VPN.
 
   function:
     - key: searchKnowledge

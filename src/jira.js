@@ -1,7 +1,7 @@
 import api, { route } from '@forge/api';
 import { readJson, toPerson } from './atlassian.js';
 
-const MAX_RESULTS = 8;
+const MAX_RESULTS = 25;
 
 // Search results don't include the site address, which is needed to build links.
 async function getSiteUrl() {
@@ -25,7 +25,7 @@ function toIssue(result, siteUrl) {
 }
 
 // Runs as the current user, so it only finds work items they are allowed to see.
-export async function searchJira(textFilter) {
+export async function searchJira(keyword) {
   const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
     method: 'POST',
     headers: {
@@ -33,7 +33,7 @@ export async function searchJira(textFilter) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      jql: `${textFilter} ORDER BY updated DESC`,
+      jql: `text ~ "${keyword}" ORDER BY updated DESC`,
       maxResults: MAX_RESULTS,
       fields: ['summary', 'status', 'assignee', 'updated'],
     }),

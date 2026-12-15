@@ -1,7 +1,7 @@
 import api, { route } from '@forge/api';
 import { readJson, toPerson } from './atlassian.js';
 
-const MAX_RESULTS = 8;
+const MAX_RESULTS = 25;
 
 // Extra details that Confluence only returns on request.
 const EXPANDED_FIELDS = [
@@ -41,8 +41,8 @@ function toPage(result, siteUrl) {
 }
 
 // Runs as the current user, so it only finds pages they are allowed to see.
-export async function searchConfluence(textFilter) {
-  const cql = `type in (page, blogpost) AND ${textFilter}`;
+export async function searchConfluence(keyword) {
+  const cql = `type in (page, blogpost) AND text ~ "${keyword}"`;
   const url = route`/wiki/rest/api/search?cql=${cql}&limit=${MAX_RESULTS}&expand=${EXPANDED_FIELDS}`;
 
   const response = await api.asUser().requestConfluence(url);
