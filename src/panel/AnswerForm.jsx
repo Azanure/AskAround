@@ -25,7 +25,7 @@ const previewStyles = {
   padding: 'space.200',
 };
 
-export function AnswerForm({ question }) {
+export function AnswerForm({ question, onPublished }) {
   const [title, setTitle] = useState(question.draft?.title ?? question.question);
   const [answer, setAnswer] = useState(question.draft?.answer ?? null);
 
@@ -35,13 +35,21 @@ export function AnswerForm({ question }) {
 
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [message, setMessage] = useState(null);
 
   const isComplete = title.trim() !== '' && hasText(answer);
+  const isBusy = isSaving || isPublishing;
 
   function showEditor() {
     setStartingAnswer(answer);
     setIsPreviewing(false);
+    setMessage(null);
+  }
+
+  function showPreview() {
+    setIsPreviewing(true);
+    setMessage(null);
   }
 
   function changeTitle(event) {
@@ -71,6 +79,29 @@ export function AnswerForm({ question }) {
     }
 
     setIsSaving(false);
+  }
+
+  async function publish() {
+    setIsPublishing(true);
+    setMessage(null);
+
+    try {
+      const result = await invoke('publishAnswer', { title, answer });
+
+      if (result.published) {
+        onPublished(result.page, result.warnings);
+        return;
+      }
+
+      setMessage({ appearance: 'error', text: result.reason });
+    } catch (error) {
+      setMessage({
+        appearance: 'error',
+        text: 'Something went wrong. Reload the page to check whether the answer was published.',
+      });
+    }
+
+    setIsPublishing(false);
   }
 
   return (
@@ -115,18 +146,25 @@ export function AnswerForm({ question }) {
 
       <Inline space="space.100">
         {isPreviewing ? (
-          <Button onClick={showEditor}>Back to editing</Button>
+          <>
+            <LoadingButton
+              appearance="primary"
+              isDisabled={isBusy}
+              isLoading={isPublishing}
+              onClick={publish}
+            >
+              Approve and publish
+            </LoadingButton>
+            <Button isDisabled={isBusy} onClick={showEditor}>
+              Back to editing
+            </Button>
+          </>
         ) : (
-          <Button isDisabled={!isComplete} onClick={() => setIsPreviewing(true)}>
+          <Button appearance="primary" isDisabled={!isComplete || isBusy} onClick={showPreview}>
             Preview page
           </Button>
         )}
-        <LoadingButton
-          appearance="primary"
-          isDisabled={!isComplete}
-          isLoading={isSaving}
-          onClick={saveDraft}
-        >
+        <LoadingButton isDisabled={!isComplete || isBusy} isLoading={isSaving} onClick={saveDraft}>
           Save draft
         </LoadingButton>
       </Inline>

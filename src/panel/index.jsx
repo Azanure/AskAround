@@ -1,17 +1,30 @@
 import React, { useEffect, useState } from 'react';
-import { invoke } from '@forge/bridge';
+import { invoke, view } from '@forge/bridge';
 import ForgeReconciler, { SectionMessage, Spinner, Text } from '@forge/react';
 import { AnswerForm } from './AnswerForm';
+import { PublishedAnswer } from './PublishedAnswer';
 
 function AnswerPanel() {
   const [question, setQuestion] = useState(null);
   const [hasFailed, setHasFailed] = useState(false);
+  const [warnings, setWarnings] = useState([]);
 
   useEffect(() => {
     invoke('loadAnswer')
       .then(setQuestion)
       .catch(() => setHasFailed(true));
   }, []);
+
+  function showPublishedPage(page, publishingWarnings) {
+    setQuestion({ ...question, page });
+    setWarnings(publishingWarnings);
+
+    // Makes Jira show the new status, link and comment. Skipped when there are
+    // warnings, because refreshing can also reload the panel and hide them.
+    if (publishingWarnings.length === 0) {
+      view.refresh();
+    }
+  }
 
   if (hasFailed) {
     return (
@@ -23,6 +36,10 @@ function AnswerPanel() {
 
   if (question === null) {
     return <Spinner label="Loading the question" />;
+  }
+
+  if (question.page !== null) {
+    return <PublishedAnswer page={question.page} warnings={warnings} />;
   }
 
   if (question.expertName === null) {
@@ -41,7 +58,7 @@ function AnswerPanel() {
     );
   }
 
-  return <AnswerForm question={question} />;
+  return <AnswerForm question={question} onPublished={showPublishedPage} />;
 }
 
 ForgeReconciler.render(

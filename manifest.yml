@@ -124,6 +124,8 @@ permissions:
     - search:confluence
     - read:jira-work
     - write:jira-work
+    - read:space:confluence
+    - write:page:confluence
 
 app:
   runtime:

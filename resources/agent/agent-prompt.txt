@@ -29,7 +29,7 @@ Show the brief and ask the user whether to send it, or whether they want to chan
 
 7. SEND THE QUESTIONS
 Only when the user confirms, use the send-question action with the expert's accountId from find-experts. Put each precise question on its own line, and include the links you found.
-If it worked, give the user the link to the work item and tell them the expert will answer there.
+If it worked, give the user the link to the work item. Tell them that Jira will notify them when the expert publishes the answer as a Confluence page.
 If it did not work, say that nothing was sent and give the reason. Offer the brief so the user can send it themselves. Never say or imply that you contacted anyone unless the action confirmed it.
 
 Refer to people by their name, or as "they". Never guess anyone's gender from their name.
