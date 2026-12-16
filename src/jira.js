@@ -6,6 +6,9 @@ const MAX_RESULTS = 25;
 // Label added to every work item that AskAround creates to ask an expert.
 export const QUESTION_LABEL = 'askaround';
 
+// Issue property with the title and the link of the page that answers a question.
+export const PAGE_PROPERTY = 'askaround-page';
+
 // Search results don't include the site address, which is needed to build links.
 export async function getSiteUrl() {
   const response = await api.asUser().requestJira(route`/rest/api/3/serverInfo`);
@@ -25,6 +28,7 @@ function toIssue(result, siteUrl) {
     isAskAroundQuestion: (fields.labels ?? []).includes(QUESTION_LABEL),
     assignee: toPerson(fields.assignee),
     updatedAt: fields.updated,
+    answerPage: result.properties?.[PAGE_PROPERTY],
   };
 }
 
@@ -40,6 +44,7 @@ export async function searchJira(keyword) {
       jql: `text ~ "${keyword}" ORDER BY updated DESC`,
       maxResults: MAX_RESULTS,
       fields: ['summary', 'status', 'assignee', 'updated', 'labels'],
+      properties: [PAGE_PROPERTY],
     }),
   });
 

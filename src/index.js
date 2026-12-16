@@ -27,6 +27,9 @@ export async function searchKnowledge(payload) {
     status: issue.status,
     updatedAt: issue.updatedAt,
     matchedKeywords: issue.matchedKeywords,
+    // Confluence takes a while to make new pages searchable, so the page that
+    // answers a question is also returned with its work item.
+    answerPage: issue.answerPage,
   }));
 
   return {

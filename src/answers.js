@@ -4,11 +4,11 @@ import { hasText } from './adf.js';
 import { buildAnswerPage } from './answer-page.js';
 import { createPage } from './answer-space.js';
 import { readJson, toPerson } from './atlassian.js';
+import { PAGE_PROPERTY } from './jira.js';
 import { closeQuestion, linkPage, notifyAsker, saveProperty } from './question-updates.js';
 
-// The draft and the link to the published page are stored on the work item.
+// The draft is stored on the work item, like the link to the published page.
 const DRAFT_PROPERTY = 'askaround-answer';
-const PAGE_PROPERTY = 'askaround-page';
 
 // Jira refuses issue properties larger than 32,768 characters.
 const MAX_DRAFT_LENGTH = 32000;
