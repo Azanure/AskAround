@@ -28,6 +28,21 @@ test('lists a result once, with every keyword it matched', () => {
   assert.deepEqual(results[0].matchedKeywords, ['vpn', 'connection']);
 });
 
+test('a common keyword counts less than a rare one', () => {
+  const setupItems = Array.from({ length: 9 }, (_, index) => ({
+    title: `Laptop setup ${index}`,
+    url: `/setup-${index}`,
+  }));
+
+  const results = mergeByRelevance([
+    { keyword: 'vpn', items: [vpnPage] },
+    { keyword: 'setup', items: setupItems },
+  ]);
+
+  assert.equal(results[0].title, 'VPN Troubleshooting');
+  assert.ok(results[1].relevance < results[0].relevance / 2);
+});
+
 test('recognizes a longer form of the keyword in a title', () => {
   const page = { title: 'Renewing certificates', url: '/certificates' };
   const results = mergeByRelevance([{ keyword: 'certificate', items: [page] }]);

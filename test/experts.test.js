@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { preferAvailable, rankExperts } from '../src/experts.js';
+import { mergeByRelevance } from '../src/relevance.js';
 
 const ana = { accountId: 'ana-id', name: 'Ana' };
 const ben = { accountId: 'ben-id', name: 'Ben' };
@@ -108,6 +109,36 @@ test('counts people who commented, except the reporter and the assignee', () => 
 
   const assignedIssue = createIssue({ assignee: cleo, commenters: [cleo] });
   assert.equal(rankExperts([], [assignedIssue], asker.accountId)[0].score, 2);
+});
+
+test('does not suggest someone only because of a common word', () => {
+  const vpnPage = { title: 'VPN Troubleshooting', url: '/vpn' };
+  const setupIssues = Array.from({ length: 9 }, (_, index) => ({
+    title: `Laptop setup for new hire ${index}`,
+    url: `/setup-${index}`,
+  }));
+
+  const pages = mergeByRelevance([{ keyword: 'vpn', items: [vpnPage] }]).map((page) => ({
+    ...page,
+    createdBy: { accountId: 'ada', name: 'Ada' },
+    updatedBy: null,
+    contributors: [],
+  }));
+
+  const issues = mergeByRelevance([
+    { keyword: 'vpn', items: [] },
+    { keyword: 'setup', items: setupIssues },
+  ]).map((issue) => ({
+    ...issue,
+    isDone: true,
+    assignee: { accountId: 'mitch', name: 'Mitch' },
+    reporter: null,
+  }));
+
+  // The two lists come from separate searches, as in the app. The Jira
+  // results only match the common word, so Ada must come first.
+  const experts = rankExperts(pages, issues, 'ion');
+  assert.equal(experts[0].name, 'Ada');
 });
 
 test('puts people with many open questions last', () => {
