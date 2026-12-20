@@ -12,6 +12,7 @@ const INVOLVEMENT_POINTS = {
   contributedToPage: 1,
   completedIssue: 3,
   assignedIssue: 2,
+  commentedOnIssue: 1,
 };
 
 // Lists everyone connected to a page. Each person appears once, with their
@@ -51,7 +52,7 @@ function getPageConnections(page) {
   return connections;
 }
 
-function getIssueConnections(issue) {
+function getAssigneeConnections(issue) {
   if (!issue.assignee) {
     return [];
   }
@@ -81,6 +82,25 @@ function getIssueConnections(issue) {
       source: issue,
     },
   ];
+}
+
+// The assignee already has a stronger connection, and the reporter is usually
+// the one who needed help.
+function getCommenterConnections(issue) {
+  const excludedIds = [issue.assignee?.accountId, issue.reporter?.accountId];
+
+  return (issue.commenters ?? [])
+    .filter((commenter) => !excludedIds.includes(commenter.accountId))
+    .map((commenter) => ({
+      person: commenter,
+      points: INVOLVEMENT_POINTS.commentedOnIssue,
+      reason: 'Commented on the work item',
+      source: issue,
+    }));
+}
+
+function getIssueConnections(issue) {
+  return [...getAssigneeConnections(issue), ...getCommenterConnections(issue)];
 }
 
 function getScore(connection) {

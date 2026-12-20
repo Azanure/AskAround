@@ -1,5 +1,5 @@
 // Changes made to the question's work item while it is being answered.
-// They all run as the current user.
+// They run as the current user, except for the reminders, which come from the app.
 
 import api, { route } from '@forge/api';
 import { createDocument } from './adf.js';
@@ -19,14 +19,14 @@ async function checkResponse(response, action) {
 }
 
 // Stores a value on the work item, as an issue property.
-export async function saveProperty(issueKey, propertyKey, value) {
-  const response = await api
-    .asUser()
-    .requestJira(route`/rest/api/3/issue/${issueKey}/properties/${propertyKey}`, {
-      method: 'PUT',
-      headers: JSON_HEADERS,
-      body: JSON.stringify(value),
-    });
+export async function saveProperty(issueKey, propertyKey, value, client = api.asUser()) {
+  const url = route`/rest/api/3/issue/${issueKey}/properties/${propertyKey}`;
+
+  const response = await client.requestJira(url, {
+    method: 'PUT',
+    headers: JSON_HEADERS,
+    body: JSON.stringify(value),
+  });
 
   await checkResponse(response, 'Saving on the work item');
 }
@@ -72,31 +72,31 @@ export async function linkPage(issueKey, page) {
   await checkResponse(response, 'Linking the page');
 }
 
-// Mentions the asker in a comment, so that Jira notifies them.
-// The message is a list of ADF text nodes.
-async function commentToAsker(issueKey, asker, message) {
-  const paragraph = {
-    type: 'paragraph',
-    content: [
-      { type: 'mention', attrs: { id: asker.accountId, text: `@${asker.name}` } },
-      { type: 'text', text: ' ' },
-      ...message,
-    ],
-  };
+// Adds a comment with one paragraph, given as a list of ADF nodes.
+async function addComment(issueKey, content, client = api.asUser()) {
+  const body = createDocument([{ type: 'paragraph', content }]);
 
-  const response = await api
-    .asUser()
-    .requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
-      method: 'POST',
-      headers: JSON_HEADERS,
-      body: JSON.stringify({ body: createDocument([paragraph]) }),
-    });
+  const response = await client.requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify({ body }),
+  });
 
-  await checkResponse(response, 'Notifying the asker');
+  await checkResponse(response, 'Adding the comment');
 }
 
-export async function notifyAnswered(issueKey, asker, page) {
-  await commentToAsker(issueKey, asker, [
+// Mentions people in a comment, so that Jira notifies them.
+async function commentToPeople(issueKey, accountIds, message, client) {
+  const mentions = accountIds.flatMap((accountId) => [
+    { type: 'mention', attrs: { id: accountId } },
+    { type: 'text', text: ' ' },
+  ]);
+
+  await addComment(issueKey, [...mentions, ...message], client);
+}
+
+export async function notifyAnswered(issueKey, accountIds, page) {
+  await commentToPeople(issueKey, accountIds, [
     { type: 'text', text: 'Your question has been answered: ' },
     {
       type: 'text',
@@ -106,19 +106,43 @@ export async function notifyAnswered(issueKey, asker, page) {
   ]);
 }
 
-export async function notifyPassedOn(issueKey, asker, newExpertName) {
-  await commentToAsker(issueKey, asker, [
+export async function notifyPassedOn(issueKey, accountIds, newExpertName) {
+  await commentToPeople(issueKey, accountIds, [
     { type: 'text', text: `Your question has been passed on to ${newExpertName}.` },
   ]);
 }
 
-export async function notifyDeclined(issueKey, asker) {
-  await commentToAsker(issueKey, asker, [
+export async function notifyDeclined(issueKey, accountIds) {
+  await commentToPeople(issueKey, accountIds, [
     {
       type: 'text',
       text: 'I am not able to answer this question. Please assign it to someone else, or ask AskAround who else might know.',
     },
   ]);
+}
+
+export async function remindExpert(issueKey, expertId) {
+  const message = {
+    type: 'text',
+    text: 'This question is still waiting for your answer. Rough notes are enough: AskAround can turn them into a clean page. If you are not the right person, you can pass it on from the AskAround panel.',
+  };
+
+  await commentToPeople(issueKey, [expertId], [message], api.asApp());
+}
+
+export async function suggestSomeoneElse(issueKey, accountIds, expertName) {
+  const message = {
+    type: 'text',
+    text: `${expertName} has not been able to answer yet. You can ask AskAround who else might know.`,
+  };
+
+  await commentToPeople(issueKey, accountIds, [message], api.asApp());
+}
+
+// Tells the expert that one more person needs the answer, and why.
+export async function commentSameQuestion(issueKey, situation) {
+  const text = ['I have the same question.', situation].filter((part) => part !== '').join(' ');
+  await addComment(issueKey, [{ type: 'text', text }]);
 }
 
 // Status names differ between projects, so this looks for a transition that

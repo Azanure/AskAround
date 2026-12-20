@@ -1,17 +1,10 @@
 // Actions that let the agent turn the expert's notes into a clean draft.
 // Nothing is published here: the expert does that in the answer panel.
 
-import { toText } from './inputs.js';
+import { toIssueKey, toText } from './inputs.js';
 import { markdownToDocument } from './markdown.js';
 import { toPlainText } from './plain-text.js';
 import { findAccessProblem, getQuestion, storeDraft } from './question.js';
-
-const ISSUE_KEY_PATTERN = /[A-Z][A-Z0-9_]*-\d+/i;
-
-// Accepts a key such as ASK-4, or a link that contains one.
-function toIssueKey(value) {
-  return toText(value).match(ISSUE_KEY_PATTERN)?.[0].toUpperCase() ?? null;
-}
 
 // Action "read-answer-notes": returns the question and what the expert wrote so far.
 export async function readAnswerNotes(payload, accountId) {

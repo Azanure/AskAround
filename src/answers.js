@@ -1,6 +1,8 @@
 import Resolver from '@forge/resolver';
 import { buildAnswerPage } from './answer-page.js';
 import { createPage } from './answer-space.js';
+import { findExistingPage } from './existing-page.js';
+import { toText } from './inputs.js';
 import { PAGE_PROPERTY } from './jira.js';
 import {
   assignQuestion,
@@ -12,12 +14,15 @@ import {
   notifyPassedOn,
   saveProperty,
 } from './question-updates.js';
+import { createProgress } from './reminder-schedule.js';
 import {
   DRAFT_PROPERTY,
   findAccessProblem,
   findAnswerProblem,
   getQuestion,
+  getWaitingPeople,
   isExpert,
+  REMINDERS_PROPERTY,
   storeDraft,
 } from './question.js';
 
@@ -44,6 +49,7 @@ async function loadAnswer(request) {
     canAnswer,
     draft: canAnswer ? question.draft : null,
     page: question.page,
+    followerCount: question.followers.length,
   };
 }
 
@@ -87,10 +93,35 @@ async function publishAnswer(request) {
   return { published: true, page, warnings };
 }
 
+// Answers the question with a page that already exists.
+async function answerWithExistingPage(request) {
+  const { accountId, extension } = request.context;
+
+  const question = await getQuestion(extension.issue.key);
+  const problem = findAccessProblem(question, accountId);
+
+  if (problem !== null) {
+    return { published: false, reason: problem };
+  }
+
+  let page;
+
+  try {
+    page = await findExistingPage(toText(request.payload.address));
+  } catch (error) {
+    console.error('Linking the page failed:', error);
+    return { published: false, reason: error.message };
+  }
+
+  const warnings = await finishQuestion(question, page);
+  return { published: true, page, warnings };
+}
+
 // The page already exists at this point, so a step that fails is reported as a
 // warning and doesn't stop the other steps.
 async function finishQuestion(question, page) {
-  const { issueKey, asker } = question;
+  const { issueKey } = question;
+  const waitingPeople = getWaitingPeople(question);
   const warnings = [];
 
   // Saved first, because it prevents the answer from being published twice.
@@ -106,10 +137,10 @@ async function finishQuestion(question, page) {
     warnings,
   );
 
-  if (asker !== null) {
+  if (waitingPeople.length > 0) {
     await attempt(
-      () => notifyAnswered(issueKey, asker, page),
-      `${asker.name} could not be notified.`,
+      () => notifyAnswered(issueKey, waitingPeople, page),
+      'The people waiting for this answer could not be notified.',
       warnings,
     );
   }
@@ -149,6 +180,7 @@ async function handOver(request) {
     };
   }
 
+  const waitingPeople = getWaitingPeople(question);
   const warnings = [];
 
   // The next expert should not publish someone else's words in their own name.
@@ -158,10 +190,19 @@ async function handOver(request) {
     warnings,
   );
 
-  if (question.asker !== null) {
+  // Gives the next expert the full time before the first reminder.
+  if (newExpertId !== null) {
     await attempt(
-      () => notifyHandOver(issueKey, question.asker, newExpertId),
-      `${question.asker.name} could not be notified.`,
+      () => saveProperty(issueKey, REMINDERS_PROPERTY, createProgress(newExpertId, new Date())),
+      'The reminders could not be restarted for the new person.',
+      warnings,
+    );
+  }
+
+  if (waitingPeople.length > 0) {
+    await attempt(
+      () => notifyHandOver(issueKey, waitingPeople, newExpertId),
+      'The people waiting for this answer could not be notified.',
       warnings,
     );
   }
@@ -169,20 +210,22 @@ async function handOver(request) {
   return { handedOver: true, warnings };
 }
 
-async function notifyHandOver(issueKey, asker, newExpertId) {
+async function notifyHandOver(issueKey, waitingPeople, newExpertId) {
   if (newExpertId === null) {
-    await notifyDeclined(issueKey, asker);
+    await notifyDeclined(issueKey, waitingPeople);
     return;
   }
 
   const updatedQuestion = await getQuestion(issueKey);
-  await notifyPassedOn(issueKey, asker, updatedQuestion.expert?.name ?? 'someone else');
+  const newExpertName = updatedQuestion.expert?.name ?? 'someone else';
+  await notifyPassedOn(issueKey, waitingPeople, newExpertName);
 }
 
 const resolver = new Resolver();
 resolver.define('loadAnswer', loadAnswer);
 resolver.define('saveDraft', saveDraft);
 resolver.define('publishAnswer', publishAnswer);
+resolver.define('answerWithExistingPage', answerWithExistingPage);
 resolver.define('handOver', handOver);
 
 // Handles the requests that the answer panel sends from the browser.

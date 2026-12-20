@@ -21,12 +21,14 @@ function toIssue(result, siteUrl) {
   const fields = result.fields;
 
   return {
+    id: result.id,
     title: `${result.key}: ${fields.summary}`,
     url: `${siteUrl}/browse/${result.key}`,
     status: fields.status?.name,
     isDone: fields.status?.statusCategory?.key === 'done',
     isAskAroundQuestion: (fields.labels ?? []).includes(QUESTION_LABEL),
     assignee: toPerson(fields.assignee),
+    reporter: toPerson(fields.reporter),
     updatedAt: fields.updated,
     answerPage: result.properties?.[PAGE_PROPERTY],
   };
@@ -43,7 +45,7 @@ export async function searchJira(keyword) {
     body: JSON.stringify({
       jql: `text ~ "${keyword}" ORDER BY updated DESC`,
       maxResults: MAX_RESULTS,
-      fields: ['summary', 'status', 'assignee', 'updated', 'labels'],
+      fields: ['summary', 'status', 'assignee', 'reporter', 'updated', 'labels'],
       properties: [PAGE_PROPERTY],
     }),
   });

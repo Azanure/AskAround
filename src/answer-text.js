@@ -1,13 +1,10 @@
 import api, { route } from '@forge/api';
 import { readJson } from './atlassian.js';
+import { getPageId } from './page-link.js';
 import { toPlainText } from './plain-text.js';
 
 // Long enough for a detailed answer, short enough to keep the agent focused.
 const MAX_TEXT_LENGTH = 4000;
-
-function getPageId(pageUrl) {
-  return pageUrl.match(/\/pages\/(\d+)/)?.[1] ?? null;
-}
 
 // Runs as the current user, so it only reads pages they are allowed to see.
 async function readPageText(pageId) {

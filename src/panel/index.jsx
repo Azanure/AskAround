@@ -2,9 +2,17 @@ import React, { useEffect, useState } from 'react';
 import { invoke, view } from '@forge/bridge';
 import ForgeReconciler, { SectionMessage, Spinner, Stack, Text } from '@forge/react';
 import { AnswerForm } from './AnswerForm';
-import { HandOver } from './HandOver';
+import { OtherOptions } from './OtherOptions';
 import { PublishedAnswer } from './PublishedAnswer';
 import { Warnings } from './Warnings';
+
+function getWaitingText(followerCount) {
+  if (followerCount === 1) {
+    return '1 other person is waiting for this answer too.';
+  }
+
+  return `${followerCount} other people are waiting for this answer too.`;
+}
 
 function QuestionStatus({ question, onPublished, onHandedOver }) {
   if (question.page !== null) {
@@ -29,8 +37,9 @@ function QuestionStatus({ question, onPublished, onHandedOver }) {
 
   return (
     <Stack space="space.200">
+      {question.followerCount > 0 && <Text>{getWaitingText(question.followerCount)}</Text>}
       <AnswerForm question={question} onPublished={onPublished} />
-      <HandOver onHandedOver={onHandedOver} />
+      <OtherOptions onPublished={onPublished} onHandedOver={onHandedOver} />
     </Stack>
   );
 }

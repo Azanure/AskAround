@@ -11,20 +11,13 @@ import {
 } from '@forge/react';
 
 // Lets the expert pass the question on to a colleague, or decline it.
-export function HandOver({ onHandedOver }) {
-  const [isOpen, setIsOpen] = useState(false);
+export function HandOver({ onHandedOver, onCancel }) {
   const [newExpertId, setNewExpertId] = useState(null);
   const [isWorking, setIsWorking] = useState(false);
   const [errorText, setErrorText] = useState(null);
 
   function choosePerson(person) {
     setNewExpertId(person?.id ?? null);
-    setErrorText(null);
-  }
-
-  function close() {
-    setIsOpen(false);
-    setNewExpertId(null);
     setErrorText(null);
   }
 
@@ -48,16 +41,6 @@ export function HandOver({ onHandedOver }) {
     setIsWorking(false);
   }
 
-  if (!isOpen) {
-    return (
-      <Inline>
-        <Button appearance="subtle" onClick={() => setIsOpen(true)}>
-          Not the right person?
-        </Button>
-      </Inline>
-    );
-  }
-
   return (
     <Stack space="space.150">
       <UserPicker
@@ -66,7 +49,7 @@ export function HandOver({ onHandedOver }) {
         placeholder="Choose a colleague"
         onChange={choosePerson}
       />
-      <Text>The person who asked will be told. Your draft will be removed.</Text>
+      <Text>Everyone waiting for the answer will be told. Your draft will be removed.</Text>
 
       {errorText && (
         <SectionMessage appearance="error">
@@ -86,7 +69,7 @@ export function HandOver({ onHandedOver }) {
         <Button isDisabled={isWorking} onClick={() => handOver(null)}>
           I don't know who to ask
         </Button>
-        <Button appearance="subtle" isDisabled={isWorking} onClick={close}>
+        <Button appearance="subtle" isDisabled={isWorking} onClick={onCancel}>
           Cancel
         </Button>
       </Inline>

@@ -2,11 +2,15 @@ import { addAnswerText } from './answer-text.js';
 import { toLinks, toListItems } from './description.js';
 import * as draftActions from './draft-actions.js';
 import { rankExperts } from './experts.js';
+import * as followers from './followers.js';
 import { toText } from './inputs.js';
 import { createQuestionTicket } from './questions.js';
 import { search } from './search.js';
+import { addGraphContributors } from './teamwork-graph.js';
 
 export { answerPanel } from './answers.js';
+export { dashboard } from './knowledge-gaps.js';
+export { sendReminders } from './reminders.js';
 
 const MAX_RESULTS_PER_PRODUCT = 8;
 
@@ -35,6 +39,9 @@ export async function searchKnowledge(payload) {
       status: issue.status,
       updatedAt: issue.updatedAt,
       matchedKeywords: issue.matchedKeywords,
+      // Someone already asked this and waits for an answer, so the user can join.
+      isOpenQuestion: issue.isAskAroundQuestion && !issue.isDone,
+      assignedTo: issue.assignee?.name,
       // Confluence takes a while to make new pages searchable, so the page that
       // answers a question is also returned with its work item.
       answerPage: issue.answerPage && (await addAnswerText(issue.answerPage)),
@@ -51,12 +58,18 @@ export async function searchKnowledge(payload) {
 // Action "find-experts": returns the people most likely to know about a topic.
 export async function findExperts(payload, context) {
   const results = await search(payload.keywords);
-  const experts = rankExperts(results.pages, results.issues, getAccountId(context));
+  const { pages, issues, warnings } = await addGraphContributors(results);
+  const experts = rankExperts(pages, issues, getAccountId(context));
 
   return {
     experts,
-    warnings: results.warnings,
+    warnings,
   };
+}
+
+// Action "join-question".
+export async function joinQuestion(payload, context) {
+  return followers.joinQuestion(payload, getAccountId(context));
 }
 
 // Action "read-answer-notes".

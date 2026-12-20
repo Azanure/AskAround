@@ -29,6 +29,7 @@ function toPage(result, siteUrl) {
   const publishers = history?.contributors?.publishers?.users ?? [];
 
   return {
+    id: content.id,
     title: content.title,
     url: siteUrl + content._links.webui,
     space: content.space?.name,

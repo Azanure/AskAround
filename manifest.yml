@@ -14,6 +14,7 @@ modules:
         - search-knowledge
         - find-experts
         - send-question
+        - join-question
         - read-answer-notes
         - save-answer-draft
 
@@ -41,7 +42,7 @@ modules:
       actionVerb: GET
       description: >
         Ranks the people most likely to know about a topic, based on the Confluence pages
-        they wrote or edited and the Jira work items they were assigned.
+        they wrote or edited and the Jira work items they were assigned or commented on.
         Returns the evidence for each person.
       inputs:
         keywords:
@@ -91,6 +92,28 @@ modules:
           type: string
           required: false
           description: Links to the pages and work items already found, separated by spaces.
+    - key: join-question
+      name: Join an open question
+      function: joinQuestion
+      actionVerb: UPDATE
+      description: >
+        Adds the user to a question that someone else already sent to an expert, so they are
+        notified when it is answered. Use it instead of sending the same question again.
+        Only use it after the user agreed to join.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The key of the open question, such as ASK-4.
+        situation:
+          title: Situation
+          type: string
+          required: false
+          description: >
+            What the user needs the answer for, in one sentence and only if they said so.
+            It is posted as a comment in their name, so write it in the first person,
+            such as "I need it for a client visit on Monday."
     - key: read-answer-notes
       name: Read answer notes
       function: readAnswerNotes
@@ -141,6 +164,19 @@ modules:
       displayConditions:
         jiraExpression: issue.labels.includes('askaround')
 
+  jira:globalPage:
+    - key: knowledge-gaps
+      title: AskAround
+      resource: dashboard-ui
+      render: native
+      resolver:
+        function: dashboard
+
+  scheduledTrigger:
+    - key: daily-reminders
+      function: sendReminders
+      interval: day
+
   function:
     - key: searchKnowledge
       handler: index.searchKnowledge
@@ -148,18 +184,27 @@ modules:
       handler: index.findExperts
     - key: sendQuestion
       handler: index.sendQuestion
+    - key: joinQuestion
+      handler: index.joinQuestion
     - key: readAnswerNotes
       handler: index.readAnswerNotes
     - key: saveAnswerDraft
       handler: index.saveAnswerDraft
     - key: answerPanel
       handler: index.answerPanel
+    - key: dashboard
+      handler: index.dashboard
+    - key: sendReminders
+      handler: index.sendReminders
+      timeoutSeconds: 300
 
 resources:
   - key: agent-resource
     path: resources/agent
   - key: answer-panel-ui
     path: src/panel/index.jsx
+  - key: dashboard-ui
+    path: src/dashboard/index.jsx
   - key: icons
     path: resources/icons
 
@@ -171,6 +216,11 @@ permissions:
     - read:space:confluence
     - read:page:confluence
     - write:page:confluence
+    - read:jira-user
+    - read:graph:user:atlassian
+    - read:graph:page:confluence
+    - read:graph:issue:jira
+    - read:graph:issue-comment:jira
 
 app:
   runtime:

@@ -96,6 +96,20 @@ test('ignores open AskAround questions, but counts answered ones', () => {
   assert.equal(experts[0].name, 'Ben');
 });
 
+test('counts people who commented, except the reporter and the assignee', () => {
+  const cleo = { accountId: 'cleo-id', name: 'Cleo' };
+  const issues = [createIssue({ reporter: ana, commenters: [ana, cleo, asker] })];
+
+  const experts = rankExperts([], issues, asker.accountId);
+
+  assert.equal(experts.length, 1);
+  assert.equal(experts[0].name, 'Cleo');
+  assert.equal(experts[0].evidence[0].reason, 'Commented on the work item');
+
+  const assignedIssue = createIssue({ assignee: cleo, commenters: [cleo] });
+  assert.equal(rankExperts([], [assignedIssue], asker.accountId)[0].score, 2);
+});
+
 test('ignores work items without an assignee', () => {
   const experts = rankExperts([], [createIssue()], asker.accountId);
 
