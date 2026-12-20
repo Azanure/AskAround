@@ -1,62 +1,35 @@
-import api, { route } from '@forge/api';
 import Resolver from '@forge/resolver';
-import { hasText } from './adf.js';
 import { buildAnswerPage } from './answer-page.js';
 import { createPage } from './answer-space.js';
-import { readJson, toPerson } from './atlassian.js';
 import { PAGE_PROPERTY } from './jira.js';
-import { closeQuestion, linkPage, notifyAsker, saveProperty } from './question-updates.js';
+import {
+  assignQuestion,
+  closeQuestion,
+  deleteProperty,
+  linkPage,
+  notifyAnswered,
+  notifyDeclined,
+  notifyPassedOn,
+  saveProperty,
+} from './question-updates.js';
+import {
+  DRAFT_PROPERTY,
+  findAccessProblem,
+  findAnswerProblem,
+  getQuestion,
+  isExpert,
+  storeDraft,
+} from './question.js';
 
-// The draft is stored on the work item, like the link to the published page.
-const DRAFT_PROPERTY = 'askaround-answer';
-
-// Jira refuses issue properties larger than 32,768 characters.
-const MAX_DRAFT_LENGTH = 32000;
-
-// Confluence refuses longer page titles.
-const MAX_TITLE_LENGTH = 255;
-
-async function getQuestion(issueKey) {
-  const properties = `${DRAFT_PROPERTY},${PAGE_PROPERTY}`;
-  const url = route`/rest/api/3/issue/${issueKey}?fields=summary,assignee,reporter&properties=${properties}`;
-
-  const response = await api.asUser().requestJira(url);
-  const issue = await readJson(response, 'Jira');
-
-  return {
-    issueKey,
-    question: issue.fields.summary,
-    expert: toPerson(issue.fields.assignee),
-    asker: toPerson(issue.fields.reporter),
-    draft: issue.properties?.[DRAFT_PROPERTY] ?? null,
-    page: issue.properties?.[PAGE_PROPERTY] ?? null,
-  };
-}
-
-// Only the expert can write the answer, because it is published in their name.
-function isExpert(question, accountId) {
-  return question.expert !== null && question.expert.accountId === accountId;
-}
-
-// Returns the reason why an answer can't be accepted, or null if it can.
-function findProblem(question, accountId, title, answer) {
-  if (!isExpert(question, accountId)) {
-    return 'Only the person assigned to this question can answer it.';
+// Runs a step that should not stop the following ones. If it fails, the
+// warning is added to the list shown to the expert.
+async function attempt(step, warning, warnings) {
+  try {
+    await step();
+  } catch (error) {
+    console.error(warning, error);
+    warnings.push(warning);
   }
-
-  if (question.page !== null) {
-    return 'This question has already been answered.';
-  }
-
-  if (!title?.trim() || !hasText(answer)) {
-    return 'Please write a title and an answer first.';
-  }
-
-  if (title.trim().length > MAX_TITLE_LENGTH) {
-    return `The title can have at most ${MAX_TITLE_LENGTH} characters.`;
-  }
-
-  return null;
 }
 
 async function loadAnswer(request) {
@@ -77,23 +50,9 @@ async function loadAnswer(request) {
 async function saveDraft(request) {
   const { accountId, extension } = request.context;
   const { title, answer } = request.payload;
-  const issueKey = extension.issue.key;
 
-  const question = await getQuestion(issueKey);
-  const problem = findProblem(question, accountId, title, answer);
-
-  if (problem !== null) {
-    return { saved: false, reason: problem };
-  }
-
-  const draft = { title: title.trim(), answer };
-
-  if (JSON.stringify(draft).length > MAX_DRAFT_LENGTH) {
-    return { saved: false, reason: 'This answer is too long to save as a draft.' };
-  }
-
-  await saveProperty(issueKey, DRAFT_PROPERTY, draft);
-  return { saved: true };
+  const question = await getQuestion(extension.issue.key);
+  return storeDraft(question, accountId, { title, answer });
 }
 
 async function publishAnswer(request) {
@@ -102,7 +61,7 @@ async function publishAnswer(request) {
   const issueKey = extension.issue.key;
 
   const question = await getQuestion(issueKey);
-  const problem = findProblem(question, accountId, title, answer);
+  const problem = findAnswerProblem(question, accountId, title, answer);
 
   if (problem !== null) {
     return { published: false, reason: problem };
@@ -124,49 +83,107 @@ async function publishAnswer(request) {
     return { published: false, reason: error.message };
   }
 
-  const warnings = await updateQuestion(question, page);
+  const warnings = await finishQuestion(question, page);
   return { published: true, page, warnings };
 }
 
 // The page already exists at this point, so a step that fails is reported as a
 // warning and doesn't stop the other steps.
-async function updateQuestion(question, page) {
+async function finishQuestion(question, page) {
   const { issueKey, asker } = question;
   const warnings = [];
-
-  async function attempt(step, warning) {
-    try {
-      await step();
-    } catch (error) {
-      console.error(warning, error);
-      warnings.push(warning);
-    }
-  }
 
   // Saved first, because it prevents the answer from being published twice.
   await attempt(
     () => saveProperty(issueKey, PAGE_PROPERTY, page),
     'The page could not be saved on this work item.',
+    warnings,
   );
 
-  await attempt(() => linkPage(issueKey, page), 'The page could not be linked to this work item.');
+  await attempt(
+    () => linkPage(issueKey, page),
+    'The page could not be linked to this work item.',
+    warnings,
+  );
 
   if (asker !== null) {
     await attempt(
-      () => notifyAsker(issueKey, asker, page),
+      () => notifyAnswered(issueKey, asker, page),
       `${asker.name} could not be notified.`,
+      warnings,
     );
   }
 
-  await attempt(() => closeQuestion(issueKey), 'This work item could not be closed.');
+  await attempt(
+    () => closeQuestion(issueKey),
+    'This work item could not be closed.',
+    warnings,
+  );
 
   return warnings;
+}
+
+// Gives the question to someone else, or to nobody when no person was chosen.
+async function handOver(request) {
+  const { accountId, extension } = request.context;
+  const newExpertId = request.payload.newExpertId ?? null;
+  const issueKey = extension.issue.key;
+
+  const question = await getQuestion(issueKey);
+  const problem = findAccessProblem(question, accountId);
+
+  if (problem !== null) {
+    return { handedOver: false, reason: problem };
+  }
+
+  if (newExpertId === accountId) {
+    return { handedOver: false, reason: 'You are already assigned. Please choose someone else.' };
+  }
+
+  try {
+    await assignQuestion(issueKey, newExpertId);
+  } catch (error) {
+    return {
+      handedOver: false,
+      reason: 'Jira could not assign this question to them. They may not have access to it.',
+    };
+  }
+
+  const warnings = [];
+
+  // The next expert should not publish someone else's words in their own name.
+  await attempt(
+    () => deleteProperty(issueKey, DRAFT_PROPERTY),
+    'Your draft could not be removed.',
+    warnings,
+  );
+
+  if (question.asker !== null) {
+    await attempt(
+      () => notifyHandOver(issueKey, question.asker, newExpertId),
+      `${question.asker.name} could not be notified.`,
+      warnings,
+    );
+  }
+
+  return { handedOver: true, warnings };
+}
+
+async function notifyHandOver(issueKey, asker, newExpertId) {
+  if (newExpertId === null) {
+    await notifyDeclined(issueKey, asker);
+    return;
+  }
+
+  const updatedQuestion = await getQuestion(issueKey);
+  await notifyPassedOn(issueKey, asker, updatedQuestion.expert?.name ?? 'someone else');
 }
 
 const resolver = new Resolver();
 resolver.define('loadAnswer', loadAnswer);
 resolver.define('saveDraft', saveDraft);
 resolver.define('publishAnswer', publishAnswer);
+resolver.define('handOver', handOver);
 
 // Handles the requests that the answer panel sends from the browser.
 export const answerPanel = resolver.getDefinitions();

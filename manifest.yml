@@ -14,6 +14,8 @@ modules:
         - search-knowledge
         - find-experts
         - send-question
+        - read-answer-notes
+        - save-answer-draft
 
   action:
     - key: search-knowledge
@@ -89,6 +91,44 @@ modules:
           type: string
           required: false
           description: Links to the pages and work items already found, separated by spaces.
+    - key: read-answer-notes
+      name: Read answer notes
+      function: readAnswerNotes
+      actionVerb: GET
+      description: >
+        Returns a question sent through AskAround and the notes its expert wrote so far.
+        Use it when the expert wants to turn their notes into a clean page.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The key of the question's work item, such as ASK-4.
+    - key: save-answer-draft
+      name: Save answer draft
+      function: saveAnswerDraft
+      actionVerb: UPDATE
+      description: >
+        Replaces the expert's notes with the clean version. It stays a draft and is not published.
+        Only use it after the expert has read the new version and agreed to it.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The key of the question's work item, such as ASK-4.
+        title:
+          title: Page title
+          type: string
+          required: true
+          description: A short title that says what the page explains.
+        answer:
+          title: Answer
+          type: string
+          required: true
+          description: >
+            The full clean answer in Markdown. Only use paragraphs, headings, bullet lists,
+            numbered lists, bold, code and links.
 
   jira:issuePanel:
     - key: answer-panel
@@ -108,6 +148,10 @@ modules:
       handler: index.findExperts
     - key: sendQuestion
       handler: index.sendQuestion
+    - key: readAnswerNotes
+      handler: index.readAnswerNotes
+    - key: saveAnswerDraft
+      handler: index.saveAnswerDraft
     - key: answerPanel
       handler: index.answerPanel
 
@@ -125,6 +169,7 @@ permissions:
     - read:jira-work
     - write:jira-work
     - read:space:confluence
+    - read:page:confluence
     - write:page:confluence
 
 app:

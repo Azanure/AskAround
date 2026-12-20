@@ -1,45 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { invoke, view } from '@forge/bridge';
-import ForgeReconciler, { SectionMessage, Spinner, Text } from '@forge/react';
+import ForgeReconciler, { SectionMessage, Spinner, Stack, Text } from '@forge/react';
 import { AnswerForm } from './AnswerForm';
+import { HandOver } from './HandOver';
 import { PublishedAnswer } from './PublishedAnswer';
+import { Warnings } from './Warnings';
 
-function AnswerPanel() {
-  const [question, setQuestion] = useState(null);
-  const [hasFailed, setHasFailed] = useState(false);
-  const [warnings, setWarnings] = useState([]);
-
-  useEffect(() => {
-    invoke('loadAnswer')
-      .then(setQuestion)
-      .catch(() => setHasFailed(true));
-  }, []);
-
-  function showPublishedPage(page, publishingWarnings) {
-    setQuestion({ ...question, page });
-    setWarnings(publishingWarnings);
-
-    // Makes Jira show the new status, link and comment. Skipped when there are
-    // warnings, because refreshing can also reload the panel and hide them.
-    if (publishingWarnings.length === 0) {
-      view.refresh();
-    }
-  }
-
-  if (hasFailed) {
-    return (
-      <SectionMessage appearance="error" title="AskAround could not load this question">
-        <Text>Please reload the page and try again.</Text>
-      </SectionMessage>
-    );
-  }
-
-  if (question === null) {
-    return <Spinner label="Loading the question" />;
-  }
-
+function QuestionStatus({ question, onPublished, onHandedOver }) {
   if (question.page !== null) {
-    return <PublishedAnswer page={question.page} warnings={warnings} />;
+    return <PublishedAnswer page={question.page} />;
   }
 
   if (question.expertName === null) {
@@ -58,7 +27,73 @@ function AnswerPanel() {
     );
   }
 
-  return <AnswerForm question={question} onPublished={showPublishedPage} />;
+  return (
+    <Stack space="space.200">
+      <AnswerForm question={question} onPublished={onPublished} />
+      <HandOver onHandedOver={onHandedOver} />
+    </Stack>
+  );
+}
+
+function AnswerPanel() {
+  const [question, setQuestion] = useState(null);
+  const [hasFailed, setHasFailed] = useState(false);
+  const [warnings, setWarnings] = useState([]);
+
+  async function loadQuestion() {
+    try {
+      setQuestion(await invoke('loadAnswer'));
+    } catch (error) {
+      setHasFailed(true);
+    }
+  }
+
+  useEffect(() => {
+    loadQuestion();
+  }, []);
+
+  // Makes Jira show the new status, assignee and comment. Skipped when there
+  // are warnings, because refreshing can also reload the panel and hide them.
+  function showChanges(newWarnings) {
+    setWarnings(newWarnings);
+
+    if (newWarnings.length === 0) {
+      view.refresh();
+    }
+  }
+
+  function handlePublished(page, newWarnings) {
+    setQuestion({ ...question, page });
+    showChanges(newWarnings);
+  }
+
+  async function handleHandedOver(newWarnings) {
+    await loadQuestion();
+    showChanges(newWarnings);
+  }
+
+  if (hasFailed) {
+    return (
+      <SectionMessage appearance="error" title="AskAround could not load this question">
+        <Text>Please reload the page and try again.</Text>
+      </SectionMessage>
+    );
+  }
+
+  if (question === null) {
+    return <Spinner label="Loading the question" />;
+  }
+
+  return (
+    <Stack space="space.200">
+      <QuestionStatus
+        question={question}
+        onPublished={handlePublished}
+        onHandedOver={handleHandedOver}
+      />
+      <Warnings warnings={warnings} />
+    </Stack>
+  );
 }
 
 ForgeReconciler.render(

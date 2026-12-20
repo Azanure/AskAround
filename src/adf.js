@@ -14,7 +14,7 @@ export function findLinks(text) {
 }
 
 // Turns text into ADF text nodes, making every web address a clickable link.
-function textWithLinks(text) {
+export function textWithLinks(text) {
   const parts = text.split(URL_PATTERN).filter((part) => part !== '');
 
   return parts.map((part) => {
@@ -30,10 +30,10 @@ function textWithLinks(text) {
   });
 }
 
-export function heading(text) {
+export function heading(text, level = 3) {
   return {
     type: 'heading',
-    attrs: { level: 3 },
+    attrs: { level },
     content: [{ type: 'text', text }],
   };
 }

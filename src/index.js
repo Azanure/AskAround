@@ -1,4 +1,6 @@
+import { addAnswerText } from './answer-text.js';
 import { toLinks, toListItems } from './description.js';
+import * as draftActions from './draft-actions.js';
 import { rankExperts } from './experts.js';
 import { toText } from './inputs.js';
 import { createQuestionTicket } from './questions.js';
@@ -7,6 +9,11 @@ import { search } from './search.js';
 export { answerPanel } from './answers.js';
 
 const MAX_RESULTS_PER_PRODUCT = 8;
+
+// Reads the user's identity from Forge, because action inputs can be wrong.
+function getAccountId(context) {
+  return context?.principal?.accountId ?? context?.accountId;
+}
 
 // Action "search-knowledge": returns the pages and work items about a topic.
 export async function searchKnowledge(payload) {
@@ -21,16 +28,18 @@ export async function searchKnowledge(payload) {
     matchedKeywords: page.matchedKeywords,
   }));
 
-  const issues = results.issues.slice(0, MAX_RESULTS_PER_PRODUCT).map((issue) => ({
-    title: issue.title,
-    url: issue.url,
-    status: issue.status,
-    updatedAt: issue.updatedAt,
-    matchedKeywords: issue.matchedKeywords,
-    // Confluence takes a while to make new pages searchable, so the page that
-    // answers a question is also returned with its work item.
-    answerPage: issue.answerPage,
-  }));
+  const issues = await Promise.all(
+    results.issues.slice(0, MAX_RESULTS_PER_PRODUCT).map(async (issue) => ({
+      title: issue.title,
+      url: issue.url,
+      status: issue.status,
+      updatedAt: issue.updatedAt,
+      matchedKeywords: issue.matchedKeywords,
+      // Confluence takes a while to make new pages searchable, so the page that
+      // answers a question is also returned with its work item.
+      answerPage: issue.answerPage && (await addAnswerText(issue.answerPage)),
+    })),
+  );
 
   return {
     pages,
@@ -42,15 +51,22 @@ export async function searchKnowledge(payload) {
 // Action "find-experts": returns the people most likely to know about a topic.
 export async function findExperts(payload, context) {
   const results = await search(payload.keywords);
-
-  // Read the asker's identity from Forge, because action inputs can be wrong.
-  const askerId = context?.principal?.accountId ?? context?.accountId;
-  const experts = rankExperts(results.pages, results.issues, askerId);
+  const experts = rankExperts(results.pages, results.issues, getAccountId(context));
 
   return {
     experts,
     warnings: results.warnings,
   };
+}
+
+// Action "read-answer-notes".
+export async function readAnswerNotes(payload, context) {
+  return draftActions.readAnswerNotes(payload, getAccountId(context));
+}
+
+// Action "save-answer-draft".
+export async function saveAnswerDraft(payload, context) {
+  return draftActions.saveAnswerDraft(payload, getAccountId(context));
 }
 
 // Action "send-question": creates a Jira work item that asks the expert the questions.
