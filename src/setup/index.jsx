@@ -93,6 +93,16 @@ function SetupPage() {
       const answer = await invoke('setUp', values);
 
       if (answer.isDone) {
+        // The project and space exist now, so the form shows them as in use.
+        // The keys come back cleaned, for example in capitals.
+        const savedValues = {
+          ...values,
+          projectKey: answer.project.key,
+          spaceKey: answer.space.key,
+        };
+
+        setState({ ...state, defaults: savedValues, project: answer.project, space: answer.space });
+        setValues(savedValues);
         setResult(answer);
       } else {
         setErrorText(answer.reason);

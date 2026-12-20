@@ -38,16 +38,18 @@ It runs entirely on Atlassian, with no external servers.
 
 ## Install
 
-1. Open the installation link and choose your site. Install AskAround on both Jira and
-   Confluence.
+1. Open the [installation link](https://developer.atlassian.com/console/install/2582a3fe-7fcb-4155-ba51-c07a6eade886?signature=AYABePpyO8UhwryyR56TU8WufioAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBar9IN%2BIoTpHEDQZ66KcZZAAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDL2WMWWr7RyDeJ%2BkkAIBEIA73WduRQ7qczqypsXlU%2FXe1w%2BsWXx%2BcrVPKtaeshDB%2FIiM%2BcfQmpG7hjC%2FQZVmLKHL2xWapQTzeu%2F%2FiyUAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFXJ1cWDi2LV02Koq5EkvsMAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMIy58d9lSUNrnC%2BVDAgEQgDun1ZbhegfKxLI2SQMUXIG5oU5swZd%2B9DwBHnuuS1jBRUS%2BY%2Ff17U%2BMPYOigTcSdDpFJB%2BD14KuviVLYgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEARRtOO4ElymIjkQs%2FoumbwYAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwKLqcEFTZvRGIAsIcCARCAO0UNBZ4x8PHMO44NJXHxtV1E045diSbgXYNU%2FyiHTAw8yOCP2TJFuHdbg8HBw7hJtR1hTya0pW%2FCG5yaAgAAAAAMAAAQAAAAAAAAAAAAAAAAAE%2BDxQnRFAE0630rPE4fQQL%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADJac2lisQmLNhZslrSTnu1ycqDmu1GQT4h8syhR%2BNNUQsKrrJvGkKYmuLSb0Wm%2BH1mUwKznAkiFGcaoTf96EXoKoJw%3D&product=confluence&product=jira), select **Get app** and choose your site.
+   AskAround installs on Confluence. Also tick **Jira** before you select **Install**, or the
+   questions can't be sent.
 2. As a Jira admin, go to **Jira settings > Apps > AskAround setup** (or select **Get started**
    next to AskAround in **Manage apps**).
 3. Keep the suggested names or change them, then select **Set up AskAround**. This creates a
    Jira project for the questions and a Confluence space for the answers. If they already
    exist, AskAround uses them.
 
-Rovo must be turned on for your site. People need access to the Jira project and the
-Confluence space to send questions and publish answers.
+Rovo must be turned on for your site: the AskAround agent lives in Rovo Chat. Free developer
+sites don't include Rovo, but the setup page and the dashboard still work there. People need
+access to the Jira project and the Confluence space to send questions and publish answers.
 
 ## Try it
 
