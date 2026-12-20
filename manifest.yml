@@ -43,7 +43,7 @@ modules:
       description: >
         Ranks the people most likely to know about a topic, based on the Confluence pages
         they wrote or edited and the Jira work items they were assigned or commented on.
-        Returns the evidence for each person.
+        Returns the evidence for each person, and how many questions they still have to answer.
       inputs:
         keywords:
           title: Keywords
@@ -172,6 +172,15 @@ modules:
       resolver:
         function: dashboard
 
+  confluence:contentBylineItem:
+    - key: ask-from-page
+      title: Ask an expert
+      tooltip: Ask AskAround about something this page does not explain
+      icon: resource:icons;answer.svg
+      resource: ask-from-page-ui
+      render: native
+      viewportSize: small
+
   scheduledTrigger:
     - key: daily-reminders
       function: sendReminders
@@ -205,6 +214,8 @@ resources:
     path: src/panel/index.jsx
   - key: dashboard-ui
     path: src/dashboard/index.jsx
+  - key: ask-from-page-ui
+    path: src/ask-from-page/index.jsx
   - key: icons
     path: resources/icons
 

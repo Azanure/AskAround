@@ -1,13 +1,13 @@
 import { route } from '@forge/api';
 import { readJson, toPerson } from './atlassian.js';
-import { PAGE_PROPERTY, QUESTION_LABEL } from './jira.js';
-import { FOLLOWERS_PROPERTY, REMINDERS_PROPERTY } from './question.js';
+import { QUESTION_LABEL } from './jira.js';
+import { readSharedProperties, SHARED_PROPERTIES } from './question-properties.js';
 
 const PAGE_SIZE = 100;
 const MAX_QUESTIONS = 500;
 
 function toQuestion(issue) {
-  const { fields, properties = {} } = issue;
+  const { fields } = issue;
 
   return {
     issueKey: issue.key,
@@ -17,17 +17,21 @@ function toQuestion(issue) {
     isDone: fields.status?.statusCategory?.key === 'done',
     expert: toPerson(fields.assignee),
     asker: toPerson(fields.reporter),
-    page: properties[PAGE_PROPERTY] ?? null,
-    followers: properties[FOLLOWERS_PROPERTY] ?? [],
-    reminders: properties[REMINDERS_PROPERTY] ?? null,
+    ...readSharedProperties(issue.properties),
   };
 }
 
 // Lists the questions sent through AskAround, newest first.
 // "client" is api.asUser() or api.asApp(), and decides which questions are visible.
-export async function listQuestions(client, { onlyOpen = false } = {}) {
-  const openFilter = onlyOpen ? ' AND statusCategory != Done' : '';
-  const jql = `labels = "${QUESTION_LABEL}"${openFilter} ORDER BY created DESC`;
+// "filter" is an optional JQL condition, such as "statusCategory != Done".
+export async function listQuestions(client, filter) {
+  const conditions = [`labels = "${QUESTION_LABEL}"`];
+
+  if (filter) {
+    conditions.push(filter);
+  }
+
+  const jql = `${conditions.join(' AND ')} ORDER BY created DESC`;
 
   const questions = [];
   let nextPageToken;
@@ -51,7 +55,7 @@ export async function listQuestions(client, { onlyOpen = false } = {}) {
           'created',
           'statuscategorychangedate',
         ],
-        properties: [PAGE_PROPERTY, FOLLOWERS_PROPERTY, REMINDERS_PROPERTY],
+        properties: SHARED_PROPERTIES,
       }),
     });
 

@@ -1,13 +1,16 @@
 import api, { route } from '@forge/api';
 import { readJson, toPerson } from './atlassian.js';
+import {
+  FEEDBACK_PROPERTY,
+  FRESHNESS_PROPERTY,
+  PAGE_PROPERTY,
+  readSharedProperties,
+} from './question-properties.js';
 
 const MAX_RESULTS = 25;
 
 // Label added to every work item that AskAround creates to ask an expert.
 export const QUESTION_LABEL = 'askaround';
-
-// Issue property with the title and the link of the page that answers a question.
-export const PAGE_PROPERTY = 'askaround-page';
 
 // Search results don't include the site address, which is needed to build links.
 export async function getSiteUrl() {
@@ -19,6 +22,7 @@ export async function getSiteUrl() {
 
 function toIssue(result, siteUrl) {
   const fields = result.fields;
+  const { page, feedback, freshness } = readSharedProperties(result.properties);
 
   return {
     id: result.id,
@@ -30,7 +34,10 @@ function toIssue(result, siteUrl) {
     assignee: toPerson(fields.assignee),
     reporter: toPerson(fields.reporter),
     updatedAt: fields.updated,
-    answerPage: result.properties?.[PAGE_PROPERTY],
+    closedAt: fields.statuscategorychangedate,
+    answerPage: page,
+    feedback,
+    freshness,
   };
 }
 
@@ -45,8 +52,16 @@ export async function searchJira(keyword) {
     body: JSON.stringify({
       jql: `text ~ "${keyword}" ORDER BY updated DESC`,
       maxResults: MAX_RESULTS,
-      fields: ['summary', 'status', 'assignee', 'reporter', 'updated', 'labels'],
-      properties: [PAGE_PROPERTY],
+      fields: [
+        'summary',
+        'status',
+        'assignee',
+        'reporter',
+        'updated',
+        'labels',
+        'statuscategorychangedate',
+      ],
+      properties: [PAGE_PROPERTY, FEEDBACK_PROPERTY, FRESHNESS_PROPERTY],
     }),
   });
 

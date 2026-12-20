@@ -4,17 +4,13 @@
 import api, { route } from '@forge/api';
 import { hasText } from './adf.js';
 import { readJson, toPerson } from './atlassian.js';
-import { PAGE_PROPERTY, QUESTION_LABEL } from './jira.js';
+import { QUESTION_LABEL } from './jira.js';
+import {
+  DRAFT_PROPERTY,
+  readSharedProperties,
+  SHARED_PROPERTIES,
+} from './question-properties.js';
 import { saveProperty } from './question-updates.js';
-
-// The draft is stored on the work item, like the link to the published page.
-export const DRAFT_PROPERTY = 'askaround-answer';
-
-// Account IDs of the people who joined the question because they have it too.
-export const FOLLOWERS_PROPERTY = 'askaround-followers';
-
-// How often the current expert has been reminded, and when.
-export const REMINDERS_PROPERTY = 'askaround-reminders';
 
 // Jira refuses issue properties larger than 32,768 characters.
 const MAX_DRAFT_LENGTH = 32000;
@@ -23,8 +19,8 @@ const MAX_DRAFT_LENGTH = 32000;
 const MAX_TITLE_LENGTH = 255;
 
 export async function getQuestion(issueKey) {
-  const fields = 'summary,description,assignee,reporter,labels,status';
-  const properties = [DRAFT_PROPERTY, PAGE_PROPERTY, FOLLOWERS_PROPERTY].join(',');
+  const fields = 'summary,description,assignee,reporter,labels,status,statuscategorychangedate';
+  const properties = [DRAFT_PROPERTY, ...SHARED_PROPERTIES].join(',');
   const url = route`/rest/api/3/issue/${issueKey}?fields=${fields}&properties=${properties}`;
 
   const response = await api.asUser().requestJira(url);
@@ -39,9 +35,15 @@ export async function getQuestion(issueKey) {
     expert: toPerson(issue.fields.assignee),
     asker: toPerson(issue.fields.reporter),
     draft: issue.properties?.[DRAFT_PROPERTY] ?? null,
-    page: issue.properties?.[PAGE_PROPERTY] ?? null,
-    followers: issue.properties?.[FOLLOWERS_PROPERTY] ?? [],
+    closedAt: issue.fields.statuscategorychangedate,
+    ...readSharedProperties(issue.properties),
   };
+}
+
+// A question needs an answer until it has a page. It needs one again when
+// someone says that something is missing on that page.
+export function needsAnswer(question) {
+  return !question.isDone && (question.page === null || question.feedback.missing !== null);
 }
 
 // Returns the account IDs of everyone who should hear about the answer.

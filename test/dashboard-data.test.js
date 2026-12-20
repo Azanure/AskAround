@@ -16,6 +16,8 @@ function createQuestion(issueKey, changes = {}) {
     asker: { accountId: 'ion', name: 'Ion' },
     page: null,
     followers: [],
+    feedback: { solvedFor: [], missing: null },
+    freshness: null,
     ...changes,
   };
 }
@@ -54,6 +56,39 @@ test('only counts questions with a page as documented', () => {
   assert.equal(dashboard.openCount, 0);
   assert.equal(dashboard.typicalAnswerTime, '3 hours');
   assert.equal(dashboard.recentAnswers[0].page, page);
+});
+
+test('credits the people who answered, and counts each person helped once', () => {
+  const page = { title: 'VPN', url: 'https://example.com/vpn' };
+  const feedback = { solvedFor: ['ion'], missing: null };
+  const dashboard = buildDashboard(
+    [
+      createQuestion('ASK-1', { isDone: true, page, followers: ['ada', 'alana'], feedback }),
+      createQuestion('ASK-2', { isDone: true, page }),
+    ],
+    now,
+  );
+
+  assert.deepEqual(dashboard.helpers, [
+    { accountId: 'alana', name: 'Alana', answers: 2, peopleHelped: 2, solvedCount: 1 },
+  ]);
+});
+
+test('lists the answers that nobody confirmed for a long time', () => {
+  const page = { title: 'VPN', url: 'https://example.com/vpn' };
+  const freshness = { confirmedAt: '2025-03-10T12:00:00Z' };
+  const dashboard = buildDashboard(
+    [
+      createQuestion('ASK-1', { isDone: true, page, freshness }),
+      createQuestion('ASK-2', { isDone: true, page }),
+    ],
+    now,
+  );
+
+  assert.deepEqual(
+    dashboard.outdatedAnswers.map((answer) => [answer.issueKey, answer.confirmedAgo]),
+    [['ASK-1', '365 days']],
+  );
 });
 
 test('works without any question', () => {

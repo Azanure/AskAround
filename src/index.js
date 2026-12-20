@@ -1,8 +1,10 @@
 import { addAnswerText } from './answer-text.js';
 import { toLinks, toListItems } from './description.js';
 import * as draftActions from './draft-actions.js';
-import { rankExperts } from './experts.js';
+import { addOpenQuestions } from './expert-load.js';
+import { preferAvailable, rankExperts } from './experts.js';
 import * as followers from './followers.js';
+import { getConfirmedAt, isOutdated } from './freshness.js';
 import { toText } from './inputs.js';
 import { createQuestionTicket } from './questions.js';
 import { search } from './search.js';
@@ -17,6 +19,23 @@ const MAX_RESULTS_PER_PRODUCT = 8;
 // Reads the user's identity from Forge, because action inputs can be wrong.
 function getAccountId(context) {
   return context?.principal?.accountId ?? context?.accountId;
+}
+
+// Describes the page that answers a question, so the agent can give the answer
+// and say how far it can be trusted.
+async function describeAnswer(issue) {
+  if (issue.answerPage === null) {
+    return undefined;
+  }
+
+  const confirmedAt = getConfirmedAt(issue);
+
+  return {
+    ...(await addAnswerText(issue.answerPage)),
+    confirmedAt,
+    mayBeOutdated: isOutdated(confirmedAt, new Date()),
+    reportedMissing: issue.feedback.missing?.text,
+  };
 }
 
 // Action "search-knowledge": returns the pages and work items about a topic.
@@ -44,7 +63,7 @@ export async function searchKnowledge(payload) {
       assignedTo: issue.assignee?.name,
       // Confluence takes a while to make new pages searchable, so the page that
       // answers a question is also returned with its work item.
-      answerPage: issue.answerPage && (await addAnswerText(issue.answerPage)),
+      answerPage: await describeAnswer(issue),
     })),
   );
 
@@ -59,11 +78,12 @@ export async function searchKnowledge(payload) {
 export async function findExperts(payload, context) {
   const results = await search(payload.keywords);
   const { pages, issues, warnings } = await addGraphContributors(results);
-  const experts = rankExperts(pages, issues, getAccountId(context));
+  const bestExperts = rankExperts(pages, issues, getAccountId(context));
+  const withOpenQuestions = await addOpenQuestions(bestExperts, warnings);
 
   return {
-    experts,
-    warnings,
+    experts: preferAvailable(withOpenQuestions.experts),
+    warnings: withOpenQuestions.warnings,
   };
 }
 

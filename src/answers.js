@@ -1,9 +1,12 @@
 import Resolver from '@forge/resolver';
 import { buildAnswerPage } from './answer-page.js';
 import { createPage } from './answer-space.js';
+import { attempt } from './attempt.js';
 import { findExistingPage } from './existing-page.js';
+import { confirmAnswer, markSolved, reportMissing } from './feedback.js';
+import { getConfirmedAt, isOutdated } from './freshness.js';
 import { toText } from './inputs.js';
-import { PAGE_PROPERTY } from './jira.js';
+import { DRAFT_PROPERTY, PAGE_PROPERTY, REMINDERS_PROPERTY } from './question-properties.js';
 import {
   assignQuestion,
   closeQuestion,
@@ -14,33 +17,21 @@ import {
   notifyPassedOn,
   saveProperty,
 } from './question-updates.js';
-import { createProgress } from './reminder-schedule.js';
 import {
-  DRAFT_PROPERTY,
   findAccessProblem,
   findAnswerProblem,
   getQuestion,
   getWaitingPeople,
   isExpert,
-  REMINDERS_PROPERTY,
   storeDraft,
 } from './question.js';
-
-// Runs a step that should not stop the following ones. If it fails, the
-// warning is added to the list shown to the expert.
-async function attempt(step, warning, warnings) {
-  try {
-    await step();
-  } catch (error) {
-    console.error(warning, error);
-    warnings.push(warning);
-  }
-}
+import { createProgress } from './reminder-schedule.js';
 
 async function loadAnswer(request) {
   const { accountId, extension } = request.context;
   const question = await getQuestion(extension.issue.key);
   const canAnswer = isExpert(question, accountId);
+  const confirmedAt = getConfirmedAt(question);
 
   return {
     issueKey: question.issueKey,
@@ -50,6 +41,11 @@ async function loadAnswer(request) {
     draft: canAnswer ? question.draft : null,
     page: question.page,
     followerCount: question.followers.length,
+    confirmedAt,
+    isOutdated: isOutdated(confirmedAt, new Date()),
+    canGiveFeedback: getWaitingPeople(question).includes(accountId),
+    hasSolved: question.feedback.solvedFor.includes(accountId),
+    missing: question.feedback.missing?.text ?? null,
   };
 }
 
@@ -126,7 +122,7 @@ async function finishQuestion(question, page) {
 
   // Saved first, because it prevents the answer from being published twice.
   await attempt(
-    () => saveProperty(issueKey, PAGE_PROPERTY, page),
+    () => saveProperty(issueKey, PAGE_PROPERTY, { ...page, answeredAt: new Date().toISOString() }),
     'The page could not be saved on this work item.',
     warnings,
   );
@@ -227,6 +223,9 @@ resolver.define('saveDraft', saveDraft);
 resolver.define('publishAnswer', publishAnswer);
 resolver.define('answerWithExistingPage', answerWithExistingPage);
 resolver.define('handOver', handOver);
+resolver.define('markSolved', markSolved);
+resolver.define('reportMissing', reportMissing);
+resolver.define('confirmAnswer', confirmAnswer);
 
 // Handles the requests that the answer panel sends from the browser.
 export const answerPanel = resolver.getDefinitions();

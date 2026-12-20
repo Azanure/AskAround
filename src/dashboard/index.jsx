@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { invoke } from '@forge/bridge';
 import ForgeReconciler, { Heading, SectionMessage, Spinner, Stack, Text } from '@forge/react';
 import { GapsTable } from './GapsTable';
+import { Helpers } from './Helpers';
+import { OutdatedAnswers } from './OutdatedAnswers';
 import { RecentAnswers } from './RecentAnswers';
 import { Summary } from './Summary';
 import { Topics } from './Topics';
@@ -47,9 +49,21 @@ function Dashboard() {
         <Topics topics={data.topics} />
       </Stack>
 
+      {data.outdatedAnswers.length > 0 && (
+        <Stack space="space.100">
+          <Heading size="medium">May be out of date</Heading>
+          <OutdatedAnswers answers={data.outdatedAnswers} />
+        </Stack>
+      )}
+
       <Stack space="space.100">
         <Heading size="medium">Recently documented</Heading>
         <RecentAnswers answers={data.recentAnswers} />
+      </Stack>
+
+      <Stack space="space.100">
+        <Heading size="medium">Thanks to</Heading>
+        <Helpers helpers={data.helpers} />
       </Stack>
     </Stack>
   );

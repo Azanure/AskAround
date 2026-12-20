@@ -14,9 +14,9 @@ function getWaitingText(followerCount) {
   return `${followerCount} other people are waiting for this answer too.`;
 }
 
-function QuestionStatus({ question, onPublished, onHandedOver }) {
+function QuestionStatus({ question, onChanged }) {
   if (question.page !== null) {
-    return <PublishedAnswer page={question.page} />;
+    return <PublishedAnswer question={question} onChanged={onChanged} />;
   }
 
   if (question.expertName === null) {
@@ -38,8 +38,8 @@ function QuestionStatus({ question, onPublished, onHandedOver }) {
   return (
     <Stack space="space.200">
       {question.followerCount > 0 && <Text>{getWaitingText(question.followerCount)}</Text>}
-      <AnswerForm question={question} onPublished={onPublished} />
-      <OtherOptions onPublished={onPublished} onHandedOver={onHandedOver} />
+      <AnswerForm question={question} onChanged={onChanged} />
+      <OtherOptions onChanged={onChanged} />
     </Stack>
   );
 }
@@ -63,22 +63,13 @@ function AnswerPanel() {
 
   // Makes Jira show the new status, assignee and comment. Skipped when there
   // are warnings, because refreshing can also reload the panel and hide them.
-  function showChanges(newWarnings) {
+  async function showChanges(newWarnings) {
+    await loadQuestion();
     setWarnings(newWarnings);
 
     if (newWarnings.length === 0) {
       view.refresh();
     }
-  }
-
-  function handlePublished(page, newWarnings) {
-    setQuestion({ ...question, page });
-    showChanges(newWarnings);
-  }
-
-  async function handleHandedOver(newWarnings) {
-    await loadQuestion();
-    showChanges(newWarnings);
   }
 
   if (hasFailed) {
@@ -95,11 +86,7 @@ function AnswerPanel() {
 
   return (
     <Stack space="space.200">
-      <QuestionStatus
-        question={question}
-        onPublished={handlePublished}
-        onHandedOver={handleHandedOver}
-      />
+      <QuestionStatus question={question} onChanged={showChanges} />
       <Warnings warnings={warnings} />
     </Stack>
   );

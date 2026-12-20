@@ -4,7 +4,7 @@ import { HandOver } from './HandOver';
 import { LinkExistingPage } from './LinkExistingPage';
 
 // What the expert can do instead of writing an answer.
-export function OtherOptions({ onPublished, onHandedOver }) {
+export function OtherOptions({ onChanged }) {
   const [openOption, setOpenOption] = useState(null);
 
   function close() {
@@ -12,11 +12,11 @@ export function OtherOptions({ onPublished, onHandedOver }) {
   }
 
   if (openOption === 'existing-page') {
-    return <LinkExistingPage onPublished={onPublished} onCancel={close} />;
+    return <LinkExistingPage onChanged={onChanged} onCancel={close} />;
   }
 
   if (openOption === 'hand-over') {
-    return <HandOver onHandedOver={onHandedOver} onCancel={close} />;
+    return <HandOver onChanged={onChanged} onCancel={close} />;
   }
 
   return (

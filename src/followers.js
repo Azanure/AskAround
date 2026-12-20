@@ -1,6 +1,7 @@
 import { toIssueKey, toText } from './inputs.js';
+import { FOLLOWERS_PROPERTY } from './question-properties.js';
 import { commentSameQuestion, saveProperty } from './question-updates.js';
-import { FOLLOWERS_PROPERTY, getQuestion, isExpert } from './question.js';
+import { getQuestion, isExpert } from './question.js';
 
 function findJoinProblem(question, accountId) {
   if (!question.isAskAroundQuestion) {

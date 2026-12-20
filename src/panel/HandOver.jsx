@@ -11,7 +11,7 @@ import {
 } from '@forge/react';
 
 // Lets the expert pass the question on to a colleague, or decline it.
-export function HandOver({ onHandedOver, onCancel }) {
+export function HandOver({ onChanged, onCancel }) {
   const [newExpertId, setNewExpertId] = useState(null);
   const [isWorking, setIsWorking] = useState(false);
   const [errorText, setErrorText] = useState(null);
@@ -29,7 +29,7 @@ export function HandOver({ onHandedOver, onCancel }) {
       const result = await invoke('handOver', { newExpertId: chosenExpertId });
 
       if (result.handedOver) {
-        onHandedOver(result.warnings);
+        await onChanged(result.warnings);
         return;
       }
 

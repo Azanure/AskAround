@@ -12,7 +12,7 @@ import {
 } from '@forge/react';
 
 // Lets the expert answer with a page that already exists.
-export function LinkExistingPage({ onPublished, onCancel }) {
+export function LinkExistingPage({ onChanged, onCancel }) {
   const [address, setAddress] = useState('');
   const [isWorking, setIsWorking] = useState(false);
   const [errorText, setErrorText] = useState(null);
@@ -30,7 +30,7 @@ export function LinkExistingPage({ onPublished, onCancel }) {
       const result = await invoke('answerWithExistingPage', { address });
 
       if (result.published) {
-        onPublished(result.page, result.warnings);
+        await onChanged(result.warnings);
         return;
       }
 

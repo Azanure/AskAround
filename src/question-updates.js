@@ -95,14 +95,18 @@ async function commentToPeople(issueKey, accountIds, message, client) {
   await addComment(issueKey, [...mentions, ...message], client);
 }
 
+function createPageLink(page) {
+  return {
+    type: 'text',
+    text: page.title,
+    marks: [{ type: 'link', attrs: { href: page.url } }],
+  };
+}
+
 export async function notifyAnswered(issueKey, accountIds, page) {
   await commentToPeople(issueKey, accountIds, [
     { type: 'text', text: 'Your question has been answered: ' },
-    {
-      type: 'text',
-      text: page.title,
-      marks: [{ type: 'link', attrs: { href: page.url } }],
-    },
+    createPageLink(page),
   ]);
 }
 
@@ -119,6 +123,34 @@ export async function notifyDeclined(issueKey, accountIds) {
       text: 'I am not able to answer this question. Please assign it to someone else, or ask AskAround who else might know.',
     },
   ]);
+}
+
+export async function thankExpert(issueKey, expertId) {
+  const message = { type: 'text', text: 'This answered my question. Thank you!' };
+  await commentToPeople(issueKey, [expertId], [message]);
+}
+
+// The expert can be missing, for example when they left the company.
+export async function notifyMissing(issueKey, expertId, missing) {
+  const message = { type: 'text', text: `I still need something on the answer page: ${missing}` };
+  await commentToPeople(issueKey, expertId === null ? [] : [expertId], [message]);
+}
+
+export async function notifyUpdated(issueKey, accountId, page) {
+  await commentToPeople(issueKey, [accountId], [
+    { type: 'text', text: 'I updated the page with what was missing: ' },
+    createPageLink(page),
+  ]);
+}
+
+export async function askToConfirm(issueKey, expertId, page) {
+  const message = [
+    { type: 'text', text: 'A while ago, you answered this question with the page ' },
+    createPageLink(page),
+    { type: 'text', text: '. Is it still correct? You can confirm it in the AskAround panel.' },
+  ];
+
+  await commentToPeople(issueKey, [expertId], message, api.asApp());
 }
 
 export async function remindExpert(issueKey, expertId) {
@@ -145,21 +177,20 @@ export async function commentSameQuestion(issueKey, situation) {
   await addComment(issueKey, [{ type: 'text', text }]);
 }
 
-// Status names differ between projects, so this looks for a transition that
-// leads to any status in the "done" category.
-export async function closeQuestion(issueKey) {
+// Status names differ between projects, so the status is chosen by its category.
+async function changeStatus(issueKey, isWantedCategory) {
   const response = await api
     .asUser()
     .requestJira(route`/rest/api/3/issue/${issueKey}/transitions`);
 
   const data = await readJson(response, 'Jira');
-  const transition = data.transitions.find(({ to }) => to.statusCategory.key === 'done');
+  const transition = data.transitions.find(({ to }) => isWantedCategory(to.statusCategory.key));
 
   if (!transition) {
-    throw new Error(`${issueKey} has no transition to a done status`);
+    throw new Error(`${issueKey} has no transition to the wanted status`);
   }
 
-  const closeResponse = await api
+  const changeResponse = await api
     .asUser()
     .requestJira(route`/rest/api/3/issue/${issueKey}/transitions`, {
       method: 'POST',
@@ -167,5 +198,13 @@ export async function closeQuestion(issueKey) {
       body: JSON.stringify({ transition: { id: transition.id } }),
     });
 
-  await checkResponse(closeResponse, 'Closing the question');
+  await checkResponse(changeResponse, 'Changing the status');
+}
+
+export async function closeQuestion(issueKey) {
+  await changeStatus(issueKey, (category) => category === 'done');
+}
+
+export async function reopenQuestion(issueKey) {
+  await changeStatus(issueKey, (category) => category !== 'done');
 }

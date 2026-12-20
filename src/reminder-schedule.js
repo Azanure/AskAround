@@ -1,6 +1,8 @@
 // Decides when an expert is reminded of a question. Kept apart from the calls
 // to Jira, so the rules can be tested.
 
+import { needsAnswer } from './question.js';
+
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 const DAYS_BETWEEN_STEPS = 2;
 const MAX_REMINDERS = 2;
@@ -21,7 +23,7 @@ export function createProgress(expertId, now, step = 0) {
 // The expert is reminded twice. After that, the people waiting are told to try
 // someone else, and nobody is contacted again.
 export function planNextStep(question, now) {
-  if (question.expert === null || question.page !== null) {
+  if (question.expert === null || !needsAnswer(question)) {
     return null;
   }
 

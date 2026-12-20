@@ -5,6 +5,9 @@ const MAX_EVIDENCE_PER_EXPERT = 4;
 // One good suggestion is better than one good and two poor ones.
 const MINIMUM_SHARE_OF_BEST = 0.5;
 
+// People with this many open questions are only suggested after the others.
+const MANY_OPEN_QUESTIONS = 3;
+
 // How strongly each kind of involvement suggests that a person knows the topic.
 const INVOLVEMENT_POINTS = {
   wrotePage: 3,
@@ -132,6 +135,17 @@ function toExpert(candidate) {
     score: candidate.score,
     evidence,
   };
+}
+
+// Puts the people who already have many questions to answer last. The order
+// stays the same otherwise.
+export function preferAvailable(experts) {
+  const withAvailability = experts.map((expert) => ({
+    ...expert,
+    isBusy: (expert.openQuestions ?? 0) >= MANY_OPEN_QUESTIONS,
+  }));
+
+  return withAvailability.sort((a, b) => Number(a.isBusy) - Number(b.isBusy));
 }
 
 // Returns the people most likely to know the topic, with the evidence for each.

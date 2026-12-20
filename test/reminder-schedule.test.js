@@ -15,7 +15,9 @@ const yesterday = new Date('2026-03-09T09:00:00Z');
 function createQuestion(changes = {}) {
   return {
     expert: { accountId: 'alana', name: 'Alana' },
+    isDone: false,
     page: null,
+    feedback: { solvedFor: [], missing: null },
     createdAt: threeDaysAgo.toISOString(),
     reminders: null,
     ...changes,
@@ -54,6 +56,15 @@ test('starts from zero when someone else is assigned', () => {
 
   assert.equal(nextStep.action, START_COUNTING);
   assert.deepEqual(nextStep.progress, createProgress('alana', now, 0));
+});
+
+test('reminds the expert again when something is missing on the page', () => {
+  const question = createQuestion({
+    page: { url: 'https://x' },
+    feedback: { solvedFor: [], missing: { accountId: 'ion', text: 'The last step' } },
+  });
+
+  assert.equal(planNextStep(question, now).action, REMIND_EXPERT);
 });
 
 test('skips questions without an expert or with an answer', () => {

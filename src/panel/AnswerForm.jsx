@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { invoke, rovo } from '@forge/bridge';
+import { invoke } from '@forge/bridge';
 import {
   AdfRenderer,
   Box,
@@ -15,11 +15,8 @@ import {
   Textfield,
 } from '@forge/react';
 import { hasText } from '../adf.js';
+import { openAgent } from '../agent.js';
 import { buildAnswerPage } from '../answer-page.js';
-
-// These identify the agent declared in the manifest.
-const AGENT_NAME = 'AskAround';
-const AGENT_KEY = 'askaround-agent';
 
 const previewStyles = {
   borderColor: 'color.border',
@@ -29,7 +26,7 @@ const previewStyles = {
   padding: 'space.200',
 };
 
-export function AnswerForm({ question, onPublished }) {
+export function AnswerForm({ question, onChanged }) {
   const [title, setTitle] = useState(question.draft?.title ?? question.question);
   const [answer, setAnswer] = useState(question.draft?.answer ?? null);
 
@@ -99,12 +96,7 @@ export function AnswerForm({ question, onPublished }) {
       const result = await invoke('saveDraft', { title, answer });
 
       if (result.saved) {
-        await rovo.open({
-          type: 'forge',
-          agentName: AGENT_NAME,
-          agentKey: AGENT_KEY,
-          prompt: `Turn my notes on ${question.issueKey} into a clean page.`,
-        });
+        await openAgent(`Turn my notes on ${question.issueKey} into a clean page.`);
 
         setIsWaitingForAgent(true);
       } else {
@@ -161,7 +153,7 @@ export function AnswerForm({ question, onPublished }) {
       const result = await invoke('publishAnswer', { title, answer });
 
       if (result.published) {
-        onPublished(result.page, result.warnings);
+        await onChanged(result.warnings);
         return;
       }
 

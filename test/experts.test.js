@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rankExperts } from '../src/experts.js';
+import { preferAvailable, rankExperts } from '../src/experts.js';
 
 const ana = { accountId: 'ana-id', name: 'Ana' };
 const ben = { accountId: 'ben-id', name: 'Ben' };
@@ -108,6 +108,23 @@ test('counts people who commented, except the reporter and the assignee', () => 
 
   const assignedIssue = createIssue({ assignee: cleo, commenters: [cleo] });
   assert.equal(rankExperts([], [assignedIssue], asker.accountId)[0].score, 2);
+});
+
+test('puts people with many open questions last', () => {
+  const experts = preferAvailable([
+    { name: 'Ana', openQuestions: 3 },
+    { name: 'Ben', openQuestions: 2 },
+    { name: 'Cleo' },
+  ]);
+
+  assert.deepEqual(
+    experts.map((expert) => [expert.name, expert.isBusy]),
+    [
+      ['Ben', false],
+      ['Cleo', false],
+      ['Ana', true],
+    ],
+  );
 });
 
 test('ignores work items without an assignee', () => {
