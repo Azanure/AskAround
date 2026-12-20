@@ -13,6 +13,7 @@ import { addGraphContributors } from './teamwork-graph.js';
 export { answerPanel } from './answers.js';
 export { dashboard } from './knowledge-gaps.js';
 export { sendReminders } from './reminders.js';
+export { setup } from './setup.js';
 
 const MAX_RESULTS_PER_PRODUCT = 8;
 

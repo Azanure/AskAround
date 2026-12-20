@@ -172,6 +172,22 @@ modules:
       resolver:
         function: dashboard
 
+  jira:adminPage:
+    - key: setup-page
+      title: AskAround setup
+      icon: resource:icons;answer.svg
+      resource: setup-ui
+      render: native
+      resolver:
+        function: setup
+    - key: get-started
+      title: AskAround setup
+      resource: setup-ui
+      render: native
+      resolver:
+        function: setup
+      useAsGetStarted: true
+
   confluence:contentBylineItem:
     - key: ask-from-page
       title: Ask an expert
@@ -206,6 +222,8 @@ modules:
     - key: sendReminders
       handler: index.sendReminders
       timeoutSeconds: 300
+    - key: setup
+      handler: index.setup
 
 resources:
   - key: agent-resource
@@ -216,6 +234,8 @@ resources:
     path: src/dashboard/index.jsx
   - key: ask-from-page-ui
     path: src/ask-from-page/index.jsx
+  - key: setup-ui
+    path: src/setup/index.jsx
   - key: icons
     path: resources/icons
 
@@ -232,6 +252,9 @@ permissions:
     - read:graph:page:confluence
     - read:graph:issue:jira
     - read:graph:issue-comment:jira
+    - storage:app
+    - manage:jira-configuration
+    - write:confluence-space
 
 app:
   runtime:

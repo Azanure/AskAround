@@ -1,12 +1,9 @@
 import api, { route } from '@forge/api';
 import { readJson } from './atlassian.js';
-
-// The Confluence space that receives the answers. It can be changed per
-// environment with: forge variables set ANSWERS_SPACE_KEY <key>
-const DEFAULT_SPACE_KEY = 'ANSWERS';
+import { getSettings, SETUP_HINT } from './settings.js';
 
 async function getSpaceId() {
-  const spaceKey = process.env.ANSWERS_SPACE_KEY ?? DEFAULT_SPACE_KEY;
+  const { spaceKey } = await getSettings();
 
   const response = await api
     .asUser()
@@ -15,7 +12,7 @@ async function getSpaceId() {
   const data = await readJson(response, 'Confluence');
 
   if (data.results.length === 0) {
-    throw new Error(`The Confluence space ${spaceKey} does not exist, or you cannot see it.`);
+    throw new Error(`The Confluence space ${spaceKey} does not exist, or you cannot see it. ${SETUP_HINT}`);
   }
 
   return data.results[0].id;
