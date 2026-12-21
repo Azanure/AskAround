@@ -148,6 +148,16 @@ export function preferAvailable(experts) {
   return withAvailability.sort((a, b) => Number(a.isBusy) - Number(b.isBusy));
 }
 
+// When nobody else is found, the person asking can send the question to
+// themselves. Someone alone on a site can then still try every step.
+export function getSelfOption(experts, askerId) {
+  if (experts.length > 0 || !askerId) {
+    return undefined;
+  }
+
+  return { accountId: askerId };
+}
+
 // Returns the people most likely to know the topic, with the evidence for each.
 // The person asking is left out.
 export function rankExperts(pages, issues, askerId) {

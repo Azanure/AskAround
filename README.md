@@ -60,6 +60,16 @@ access to the Jira project and the Confluence space to send questions and publis
    an answer.
 5. Back in Rovo Chat, ask the same question again: AskAround now answers from the new page.
 
+### Testing alone
+
+AskAround never suggests the person asking as the expert, so on a site with no other people it
+finds nobody. It then offers to send the question to yourself, and you can play both roles:
+
+1. Ask something that isn't documented, such as "How do I book the photo studio?".
+2. Accept when AskAround offers to find an expert, and then to send the question to yourself.
+3. Open the work item, write a few notes in the **AskAround answer** panel and publish them.
+4. Ask the same question again to get the answer from the new page.
+
 ## Permissions
 
 AskAround acts as the person using it, so it only sees what they can see. There are two

@@ -41,9 +41,9 @@ modules:
       function: findExperts
       actionVerb: GET
       description: >
-        Ranks the people most likely to know about a topic, based on the Confluence pages
-        they wrote or edited and the Jira work items they were assigned or commented on.
-        Returns the evidence for each person, and how many questions they still have to answer.
+        Ranks the people most likely to know about a topic, from their Confluence pages and
+        Jira work items. Returns the evidence and open questions of each person. If nobody is
+        found, askYourself lets the user send the question to themselves.
       inputs:
         keywords:
           title: Keywords
@@ -66,7 +66,7 @@ modules:
           title: Expert account ID
           type: string
           required: true
-          description: The accountId of the chosen expert, exactly as returned by find-experts.
+          description: The accountId of the chosen expert, exactly as returned by find-experts, or the one in askYourself.
         question:
           title: Question
           type: string

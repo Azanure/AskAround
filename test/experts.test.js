@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { preferAvailable, rankExperts } from '../src/experts.js';
+import { getSelfOption, preferAvailable, rankExperts } from '../src/experts.js';
 import { mergeByRelevance } from '../src/relevance.js';
 
 const ana = { accountId: 'ana-id', name: 'Ana' };
@@ -83,6 +83,12 @@ test('leaves out the person asking', () => {
   const experts = rankExperts(pages, [], asker.accountId);
 
   assert.deepEqual(experts, []);
+});
+
+test('offers the person asking only when nobody else is found', () => {
+  assert.deepEqual(getSelfOption([], asker.accountId), { accountId: asker.accountId });
+  assert.equal(getSelfOption([ana], asker.accountId), undefined);
+  assert.equal(getSelfOption([], undefined), undefined);
 });
 
 test('ignores open AskAround questions, but counts answered ones', () => {
