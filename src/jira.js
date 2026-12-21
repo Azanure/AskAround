@@ -12,6 +12,16 @@ const MAX_RESULTS = 25;
 // Label added to every work item that AskAround creates to ask an expert.
 export const QUESTION_LABEL = 'askaround';
 
+// Jira puts canceled work in the same category as completed work. Only the name
+// of the status or the resolution tells them apart.
+const CANCELED_WORK = /cancel|declin|reject|won['’]t do/i;
+
+function isCanceled(fields) {
+  return [fields.status?.name, fields.resolution?.name].some((name) =>
+    CANCELED_WORK.test(name ?? ''),
+  );
+}
+
 // Search results don't include the site address, which is needed to build links.
 export async function getSiteUrl() {
   const response = await api.asUser().requestJira(route`/rest/api/3/serverInfo`);
@@ -30,6 +40,7 @@ function toIssue(result, siteUrl) {
     url: `${siteUrl}/browse/${result.key}`,
     status: fields.status?.name,
     isDone: fields.status?.statusCategory?.key === 'done',
+    isCanceled: isCanceled(fields),
     isAskAroundQuestion: (fields.labels ?? []).includes(QUESTION_LABEL),
     assignee: toPerson(fields.assignee),
     reporter: toPerson(fields.reporter),
@@ -55,6 +66,7 @@ export async function searchJira(keyword) {
       fields: [
         'summary',
         'status',
+        'resolution',
         'assignee',
         'reporter',
         'updated',

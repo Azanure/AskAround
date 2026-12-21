@@ -44,6 +44,17 @@ test('ranks the person with the most points first', () => {
   assert.equal(experts[1].score, 3);
 });
 
+test('does not count canceled work as experience', () => {
+  const issues = [
+    createIssue({ assignee: ana, isDone: true, isCanceled: true }),
+    createIssue({ assignee: ben, isDone: true }),
+  ];
+
+  const experts = rankExperts([], issues, asker.accountId);
+
+  assert.deepEqual(experts.map((expert) => expert.name), ['Ben']);
+});
+
 test('ignores results that are much less relevant than the best one', () => {
   const pages = [createPage({ relevance: 3, createdBy: ana })];
   const issues = [

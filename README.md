@@ -76,6 +76,10 @@ AskAround acts as the person using it, so it only sees what they can see. There 
 exceptions: the daily reminders, and creating the project and the space on the setup page,
 which only Jira admins can use.
 
+Everyone with access to the Jira project can read the questions, so that people can join one that
+was already asked. The agent says so before it sends anything, and suggests contacting someone
+directly when a question is personal.
+
 | Scope | Why |
 | --- | --- |
 | `search:confluence`, `read:page:confluence`, `read:space:confluence` | Search pages and read answers |

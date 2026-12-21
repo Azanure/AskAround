@@ -56,7 +56,8 @@ function getPageConnections(page) {
 }
 
 function getAssigneeConnections(issue) {
-  if (!issue.assignee) {
+  // Work that was canceled doesn't show that the assignee knows how to do it.
+  if (!issue.assignee || issue.isCanceled) {
     return [];
   }
 

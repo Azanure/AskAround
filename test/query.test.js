@@ -5,7 +5,17 @@ import { extractKeywords } from '../src/query.js';
 test('removes quotes and symbols that could change the query', () => {
   const keywords = extractKeywords('billing" OR space = "HR');
 
-  assert.deepEqual(keywords, ['billing', 'or', 'space', 'hr']);
+  assert.deepEqual(keywords, ['billing', 'space', 'hr']);
+});
+
+test('leaves out filler words', () => {
+  const keywords = extractKeywords('How do I get a new laptop from IT');
+
+  assert.deepEqual(keywords, ['new', 'laptop']);
+});
+
+test('keeps filler words when there is nothing else', () => {
+  assert.deepEqual(extractKeywords('IT'), ['it']);
 });
 
 test('keeps accented letters and removes duplicates', () => {
