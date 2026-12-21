@@ -9,6 +9,7 @@ import {
   Text,
   UserPicker,
 } from '@forge/react';
+import { SuggestedColleagues } from './SuggestedColleagues';
 
 // Lets the expert pass the question on to a colleague, or decline it.
 export function HandOver({ onChanged, onCancel }) {
@@ -42,14 +43,20 @@ export function HandOver({ onChanged, onCancel }) {
   }
 
   return (
-    <Stack space="space.150">
+    <Stack space="space.200">
+      <Text>
+        When you pass the question on, everyone waiting for the answer will be told. Your draft will
+        be removed.
+      </Text>
+
+      <SuggestedColleagues isDisabled={isWorking} onChoose={handOver} />
+
       <UserPicker
         name="new-expert"
-        label="Who should answer instead?"
+        label="Or choose someone else"
         placeholder="Choose a colleague"
         onChange={choosePerson}
       />
-      <Text>Everyone waiting for the answer will be told. Your draft will be removed.</Text>
 
       {errorText && (
         <SectionMessage appearance="error">

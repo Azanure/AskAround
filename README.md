@@ -23,7 +23,7 @@ It runs entirely on Atlassian, with no external servers.
 5. **Answer.** The expert writes rough notes in the AskAround panel of the work item. Rovo can
    turn them into a clean page. Publishing creates a Confluence page and notifies everyone
    who was waiting. The expert can also link a page that already exists, or pass the question
-   on to someone else.
+   on to someone else. AskAround suggests who else might know.
 6. **Keep it useful.** People can say whether the answer solved their problem, or what is
    missing. After six months, the expert is asked whether the page is still correct.
 
@@ -111,7 +111,7 @@ The code is in `src`:
 | `index.js` | The actions the Rovo agent can use |
 | `resources/agent/agent-prompt.txt` | The agent's instructions |
 | `search.js`, `jira.js` | Searching Confluence and Jira |
-| `experts.js`, `teamwork-graph.js`, `expert-load.js` | Finding and ranking experts |
+| `expert-search.js`, `experts.js`, `teamwork-graph.js`, `expert-load.js` | Finding and ranking experts |
 | `panel/` | The AskAround panel on question work items |
 | `answers.js`, `feedback.js` | What the panel does |
 | `reminders.js`, `reminder-schedule.js`, `freshness.js` | The daily reminders |

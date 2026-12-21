@@ -8,13 +8,13 @@ test('removes quotes and symbols that could change the query', () => {
   assert.deepEqual(keywords, ['billing', 'space', 'hr']);
 });
 
-test('leaves out filler words', () => {
+test('leaves out common words', () => {
   const keywords = extractKeywords('How do I get a new laptop from IT');
 
-  assert.deepEqual(keywords, ['new', 'laptop']);
+  assert.deepEqual(keywords, ['laptop']);
 });
 
-test('keeps filler words when there is nothing else', () => {
+test('keeps common words when there is nothing else', () => {
   assert.deepEqual(extractKeywords('IT'), ['it']);
 });
 

@@ -15,10 +15,18 @@ async function searchEachKeyword(searchProduct, keywords) {
   return mergeByRelevance(searches);
 }
 
+async function searchJiraWithoutOpenQuestions(keyword) {
+  const issues = await searchJira(keyword);
+  return issues.filter((issue) => issue.isDone || !issue.isAskAroundQuestion);
+}
+
 // Searches Confluence and Jira at the same time.
 // If one of them fails, the other's results are still returned and the failure
 // is listed in "warnings".
-export async function search(text) {
+//
+// Open questions show who needs to know something, not who knows it, so they
+// can be left out with "skipOpenQuestions".
+export async function search(text, { skipOpenQuestions = false } = {}) {
   const keywords = extractKeywords(text);
 
   const results = {
@@ -34,7 +42,7 @@ export async function search(text) {
 
   const [confluence, jira] = await Promise.allSettled([
     searchEachKeyword(searchConfluence, keywords),
-    searchEachKeyword(searchJira, keywords),
+    searchEachKeyword(skipOpenQuestions ? searchJiraWithoutOpenQuestions : searchJira, keywords),
   ]);
 
   if (confluence.status === 'fulfilled') {

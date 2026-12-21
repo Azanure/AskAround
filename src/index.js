@@ -1,14 +1,13 @@
 import { addAnswerText } from './answer-text.js';
 import { toLinks, toListItems } from './description.js';
 import * as draftActions from './draft-actions.js';
-import { addOpenQuestions } from './expert-load.js';
-import { getSelfOption, preferAvailable, rankExperts } from './experts.js';
+import { searchExperts } from './expert-search.js';
+import { getSelfOption } from './experts.js';
 import * as followers from './followers.js';
 import { getConfirmedAt, isOutdated } from './freshness.js';
 import { toText } from './inputs.js';
 import { createQuestionTicket } from './questions.js';
 import { search } from './search.js';
-import { addGraphContributors } from './teamwork-graph.js';
 
 export { answerPanel } from './answers.js';
 export { dashboard } from './knowledge-gaps.js';
@@ -77,16 +76,13 @@ export async function searchKnowledge(payload) {
 
 // Action "find-experts": returns the people most likely to know about a topic.
 export async function findExperts(payload, context) {
-  const results = await search(payload.keywords);
-  const { pages, issues, warnings } = await addGraphContributors(results);
   const askerId = getAccountId(context);
-  const bestExperts = rankExperts(pages, issues, askerId);
-  const withOpenQuestions = await addOpenQuestions(bestExperts, warnings);
+  const { experts, warnings } = await searchExperts(payload.keywords, [askerId]);
 
   return {
-    experts: preferAvailable(withOpenQuestions.experts),
-    askYourself: getSelfOption(bestExperts, askerId),
-    warnings: withOpenQuestions.warnings,
+    experts,
+    askYourself: getSelfOption(experts, askerId),
+    warnings,
   };
 }
 

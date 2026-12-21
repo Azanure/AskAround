@@ -160,12 +160,12 @@ export function getSelfOption(experts, askerId) {
 }
 
 // Returns the people most likely to know the topic, with the evidence for each.
-// The person asking is left out.
-export function rankExperts(pages, issues, askerId) {
+// The people in "excludedIds" are left out, such as the person asking.
+export function rankExperts(pages, issues, excludedIds) {
   const connections = [
     ...pages.flatMap(getPageConnections),
     ...issues.flatMap(getIssueConnections),
-  ].filter((connection) => connection.person.accountId !== askerId);
+  ].filter((connection) => !excludedIds.includes(connection.person.accountId));
 
   const relevantConnections = keepStrongest(
     connections,

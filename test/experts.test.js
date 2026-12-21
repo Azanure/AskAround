@@ -34,7 +34,7 @@ test('ranks the person with the most points first', () => {
   const pages = [createPage({ createdBy: ana, updatedBy: ben })];
   const issues = [createIssue({ assignee: ben, isDone: true })];
 
-  const experts = rankExperts(pages, issues, asker.accountId);
+  const experts = rankExperts(pages, issues, [asker.accountId]);
 
   assert.equal(experts.length, 2);
   assert.equal(experts[0].name, 'Ben');
@@ -44,13 +44,21 @@ test('ranks the person with the most points first', () => {
   assert.equal(experts[1].score, 3);
 });
 
+test('leaves out everyone who is excluded', () => {
+  const pages = [createPage({ createdBy: ana, updatedBy: ben })];
+
+  const experts = rankExperts(pages, [], [asker.accountId, ana.accountId]);
+
+  assert.deepEqual(experts.map((expert) => expert.name), ['Ben']);
+});
+
 test('does not count canceled work as experience', () => {
   const issues = [
     createIssue({ assignee: ana, isDone: true, isCanceled: true }),
     createIssue({ assignee: ben, isDone: true }),
   ];
 
-  const experts = rankExperts([], issues, asker.accountId);
+  const experts = rankExperts([], issues, [asker.accountId]);
 
   assert.deepEqual(experts.map((expert) => expert.name), ['Ben']);
 });
@@ -64,7 +72,7 @@ test('ignores results that are much less relevant than the best one', () => {
     createIssue({ relevance: 1, assignee: ben, isDone: true }),
   ];
 
-  const experts = rankExperts(pages, issues, asker.accountId);
+  const experts = rankExperts(pages, issues, [asker.accountId]);
 
   assert.equal(experts.length, 1);
   assert.equal(experts[0].name, 'Ana');
@@ -73,7 +81,7 @@ test('ignores results that are much less relevant than the best one', () => {
 test('leaves out people with much weaker evidence than the best one', () => {
   const pages = [createPage({ createdBy: ana, contributors: [ben] })];
 
-  const experts = rankExperts(pages, [], asker.accountId);
+  const experts = rankExperts(pages, [], [asker.accountId]);
 
   assert.equal(experts.length, 1);
   assert.equal(experts[0].name, 'Ana');
@@ -82,7 +90,7 @@ test('leaves out people with much weaker evidence than the best one', () => {
 test('counts a person only once per page', () => {
   const pages = [createPage({ createdBy: ana, updatedBy: ana, contributors: [ana] })];
 
-  const experts = rankExperts(pages, [], asker.accountId);
+  const experts = rankExperts(pages, [], [asker.accountId]);
 
   assert.equal(experts.length, 1);
   assert.equal(experts[0].score, 3);
@@ -91,7 +99,7 @@ test('counts a person only once per page', () => {
 test('leaves out the person asking', () => {
   const pages = [createPage({ createdBy: asker })];
 
-  const experts = rankExperts(pages, [], asker.accountId);
+  const experts = rankExperts(pages, [], [asker.accountId]);
 
   assert.deepEqual(experts, []);
 });
@@ -108,7 +116,7 @@ test('ignores open AskAround questions, but counts answered ones', () => {
     createIssue({ url: '/browse/ASK-2', assignee: ben, isAskAroundQuestion: true, isDone: true }),
   ];
 
-  const experts = rankExperts([], issues, asker.accountId);
+  const experts = rankExperts([], issues, [asker.accountId]);
 
   assert.equal(experts.length, 1);
   assert.equal(experts[0].name, 'Ben');
@@ -118,14 +126,14 @@ test('counts people who commented, except the reporter and the assignee', () => 
   const cleo = { accountId: 'cleo-id', name: 'Cleo' };
   const issues = [createIssue({ reporter: ana, commenters: [ana, cleo, asker] })];
 
-  const experts = rankExperts([], issues, asker.accountId);
+  const experts = rankExperts([], issues, [asker.accountId]);
 
   assert.equal(experts.length, 1);
   assert.equal(experts[0].name, 'Cleo');
   assert.equal(experts[0].evidence[0].reason, 'Commented on the work item');
 
   const assignedIssue = createIssue({ assignee: cleo, commenters: [cleo] });
-  assert.equal(rankExperts([], [assignedIssue], asker.accountId)[0].score, 2);
+  assert.equal(rankExperts([], [assignedIssue], [asker.accountId])[0].score, 2);
 });
 
 test('does not suggest someone only because of a common word', () => {
@@ -154,7 +162,7 @@ test('does not suggest someone only because of a common word', () => {
 
   // The two lists come from separate searches, as in the app. The Jira
   // results only match the common word, so Ada must come first.
-  const experts = rankExperts(pages, issues, 'ion');
+  const experts = rankExperts(pages, issues, ['ion']);
   assert.equal(experts[0].name, 'Ada');
 });
 
@@ -176,7 +184,7 @@ test('puts people with many open questions last', () => {
 });
 
 test('ignores work items without an assignee', () => {
-  const experts = rankExperts([], [createIssue()], asker.accountId);
+  const experts = rankExperts([], [createIssue()], [asker.accountId]);
 
   assert.deepEqual(experts, []);
 });
