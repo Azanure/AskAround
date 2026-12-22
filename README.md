@@ -47,9 +47,10 @@ It runs entirely on Atlassian, with no external servers.
    Jira project for the questions and a Confluence space for the answers. If they already
    exist, AskAround uses them.
 
-Rovo must be turned on for your site: the AskAround agent lives in Rovo Chat. Free developer
-sites don't include Rovo, but the setup page and the dashboard still work there. People need
-access to the Jira project and the Confluence space to send questions and publish answers.
+Rovo must be turned on for your site: the AskAround agent lives in Rovo Chat. The demo sites you
+get with `forge site provision` include Rovo. Other free developer sites may not, but the setup
+page and the dashboard still work there. People need access to the Jira project and the
+Confluence space to send questions and publish answers.
 
 ## Try it
 
